@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WritingStudio</title>
+    <script src="js/theme.js"></script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <svg class="icon-sprite" aria-hidden="true">
+      <symbol id="icon-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+      <symbol id="icon-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></symbol>
+      <symbol id="icon-spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.6a2 2 0 0 0 1.3 1.3L21 12l-5.8 2.1a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.6a2 2 0 0 0-1.3-1.3L3 12l5.8-2.1a2 2 0 0 0 1.3-1.3z"/></symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+      <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+      <symbol id="icon-shrink" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="icon-dock" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+      <symbol id="icon-float" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+      <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+      <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+      <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    </svg>
+    <div class="app-shell">
+      <main class="editor-panel">
+        <div class="editor-toolbar">
+          <button id="toggleEditorViewBtn" class="view-toggle" type="button" aria-label="Expand writing area" title="Expand writing area"><svg class="icon" aria-hidden="true"><use href="#icon-expand"></use></svg></button>
+          <button id="themeToggleBtn" class="view-toggle" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-moon"></use></svg></button>
+          <div class="toolbar-topic"><strong id="topicValue" data-plan-field="topic" title="Click to edit">—</strong></div>
+          <span class="toolbar-spacer"></span>
+        </div>
+        <section class="session-card" aria-labelledby="progressHeading">
+          <div class="plan-heading">
+            <div class="header-metrics">
+              <div class="progress-summary"><h2 id="progressHeading">Progress</h2><div id="progressBar" class="progress-bar" role="progressbar" aria-label="Writing progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressFill" class="progress-fill"></span></div><span id="progressPercent" class="progress-percent">0%</span></div>
+              <div class="countdown-widget"><div class="countdown-controls"><button id="setCountdownBtn" class="countdown-control" type="button">Set</button><button id="toggleCountdownBtn" class="countdown-control" type="button">Start</button><button id="resetCountdownBtn" class="countdown-control" type="button">Reset</button></div><div class="countdown-track-row"><h2>Focus timer</h2><div id="countdownBar" class="progress-bar" role="progressbar" aria-label="Countdown remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="countdownFill" class="progress-fill"></span></div><span id="countdownDisplay" class="countdown-display">25:00</span></div></div>
+            </div><span id="progressValue" class="plan-progress">0 / 0 words</span>
+          </div>
+          <ul class="plan-list"><li><button class="split-trigger" type="button" data-split-mode="deadline" aria-label="Split writing by days until deadline"><span class="split-icon"><i></i><i></i></span></button><span>Deadline</span><strong id="deadlineValue" data-plan-field="deadline" title="Click to edit">—</strong></li><li><span>Target</span><strong id="targetValue" data-plan-field="targetWords" title="Click to edit">0 words</strong></li><li><button class="split-trigger" type="button" data-split-mode="paragraphs" aria-label="Split writing by paragraph count"><span class="split-icon"><i></i><i></i></span></button><span>Paragraphs</span><strong id="paragraphValue" data-plan-field="paragraphCount" title="Click to edit">0</strong></li></ul>
+        </section>
+        <div id="writingSurface" class="writing-surface"><div id="plainSpace" class="writing-space"><textarea id="writingArea" aria-label="Writing area" placeholder="Begin with the first line..."></textarea></div><div id="writingSections" class="writing-sections" hidden></div></div>
+      </main>
+      <div id="sidebarResizer" class="sidebar-resizer" role="separator" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="170" aria-valuemax="420" aria-valuenow="220" tabindex="0" title="Drag to resize sidebar"></div>
+      <aside class="sidebar">
+        <div id="sidebarHome" class="sidebar-home">
+          <div class="brand-block">
+            <h1>WritingStudio</h1>
+            <button id="navCollapseBtn" class="nav-collapse" type="button" aria-expanded="true" aria-controls="mainNavigation"><svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg></button>
+          </div>
+
+          <nav id="mainNavigation" class="tool-navigation" aria-label="Main navigation">
+            <button class="tool-nav-btn main-nav-btn" type="button" id="homeBtn" aria-expanded="false" aria-controls="homeSubnav"><span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#icon-home"></use></svg></span><span>Home</span><span class="nav-chevron"><svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg></span></button>
+            <div id="homeSubnav" class="sub-navigation" hidden>
+              <button class="sub-nav-btn" type="button" data-tool-page="cowriter">Cowork space</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="milestones">Milestones</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="managing">Managing panel</button>
+            </div>
+            <button class="tool-nav-btn main-nav-btn" type="button" id="inspirationBtn" aria-expanded="false" aria-controls="inspirationSubnav"><span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#icon-bulb"></use></svg></span><span>Inspiration board</span><span class="nav-chevron"><svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg></span></button>
+            <div id="inspirationSubnav" class="sub-navigation" hidden>
+              <button class="sub-nav-btn" type="button" data-tool-page="research">Literature research</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="inspiration">Knowledge map</button>
+            </div>
+            <button class="tool-nav-btn main-nav-btn" type="button" id="aiTutoringBtn" aria-expanded="false" aria-controls="aiTutoringSubnav"><span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#icon-spark"></use></svg></span><span>AI tutoring</span><span class="nav-chevron"><svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg></span></button>
+            <div id="aiTutoringSubnav" class="sub-navigation" hidden>
+              <button class="sub-nav-btn" type="button" data-tool-page="outline">Article outline</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="tasks">Task planning</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="guided">Guided writing</button>
+            </div>
+            <button id="startWritingBtn" class="tool-nav-btn main-nav-btn project-nav-btn" type="button"><span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg></span><span>Start new project</span></button>
+          </nav>
+
+          <section id="dockedPanels" class="docked-panels" aria-label="Docked panels"></section>
+          <section class="archive-box">
+            <div class="archive-header">
+              <h3>Archive</h3>
+              <button id="toggleArchiveBtn" type="button" class="archive-toggle">View</button>
+            </div>
+            <ul id="archiveList" class="archive-list hidden"></ul>
+          </section>
+        </div>
+      </aside>
+    </div>
+
+    <div id="floatingPanelLayer" class="floating-panel-layer"></div>
+
+    <button id="aiTutorLauncher" class="ai-tutor-launcher" type="button" aria-controls="aiTutorPanel" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#icon-spark"></use></svg><span>AI Tutoring</span></button>
+    <section id="aiTutorPanel" class="ai-tutor-panel" aria-label="AI Tutoring" hidden>
+      <header class="ai-tutor-header"><div><span class="eyebrow">WRITING COMPANION</span><h2>AI Tutoring</h2></div><button id="hideAiTutorBtn" class="text-button" type="button">Hide</button></header>
+      <div id="aiTutorMessages" class="ai-tutor-messages" aria-live="polite"><p class="ai-tutor-welcome">Share a question or a paragraph you’re working through.</p></div>
+      <form id="aiTutorForm" class="ai-tutor-form"><textarea id="aiTutorInput" rows="2" aria-label="Message AI Tutoring" placeholder="Ask about your writing..."></textarea><button type="submit" aria-label="Send message">↑</button></form>
+      <p class="ai-tutor-note">Tutoring responses are a local prototype.</p>
+    </section>
+
+    <div id="setupModal" class="modal hidden" aria-hidden="true">
+      <div class="modal-card guided-card">
+        <div class="modal-header">
+          <h2>Set your writing goal</h2>
+          <button id="closeModalBtn" class="icon-btn" type="button" aria-label="Close">
+            ×
+          </button>
+        </div>
+
+        <div class="guided-columns"><form id="setupForm">
+          <label>
+            <span>Writing topic</span>
+            <input
+              id="topicInput"
+              type="text"
+              name="topic"
+              maxlength="80"
+              placeholder="A quiet city morning"
+              required
+            />
+          </label>
+
+          <label>
+            <span>Deadline</span>
+            <input id="deadlineInput" type="date" name="deadline" required />
+          </label>
+
+          <label>
+            <span>Target words</span>
+            <input
+              id="wordTargetInput"
+              type="number"
+              name="wordTarget"
+              min="100"
+              step="50"
+              placeholder="2000"
+              required
+            />
+          </label>
+
+          <label>
+            <span>Paragraphs</span>
+            <input
+              id="paragraphInput"
+              type="number"
+              name="paragraphCount"
+              min="1"
+              max="20"
+              placeholder="6"
+              required
+            />
+          </label>
+
+          <button class="primary-btn full-width" type="submit">Create writing space</button>
+        </form><section class="guide-pane"><span class="eyebrow">AI WRITING GUIDE</span><h3>Start with what you have.</h3><p>Capture the question, the snag, or the source you keep returning to.</p><label><span>Current thought & difficulties</span><textarea id="guideThought" placeholder="What are you trying to say? Where are you stuck?"></textarea></label><label><span>Literature source</span><textarea id="guideSource" placeholder="Paste a citation, quote, or source link..."></textarea></label><button id="generateGuideBtn" class="secondary-btn" type="button">Generate guiding sticker</button><div id="guideSticker" class="guide-sticker" hidden></div></section></div>
+        <div id="modalWorkbenchHost" class="modal-workbench-host" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div id="countdownModal" class="modal hidden" aria-hidden="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>Set countdown</h2>
+          <button id="closeCountdownModalBtn" class="icon-btn" type="button" aria-label="Close">×</button>
+        </div>
+        <form id="countdownForm">
+          <label>
+            <span>Minutes</span>
+            <input id="countdownMinutesInput" type="number" min="1" max="600" step="1" value="25" required />
+          </label>
+          <button class="primary-btn full-width" type="submit">Set time</button>
+        </form>
+      </div>
+    </div>
+
+    <script src="js/storage.js"></script>
+    <script src="js/demo-project.js"></script>
+    <script src="js/plan.js"></script>
+    <script src="js/archive.js"></script>
+    <script src="js/archive-actions.js"></script>
+    <script src="js/plan-details.js"></script>
+    <script src="js/text-measure.js"></script>
+    <script src="js/writing-space.js"></script>
+    <script src="js/writing-sections.js"></script>
+    <script src="js/countdown.js"></script>
+    <script src="js/editor-view.js"></script>
+    <script src="js/background-research.js"></script>
+    <script src="js/inspiration-board.js"></script>
+    <script src="js/cowriter.js"></script>
+    <script src="js/tutoring-pages.js"></script>
+    <script src="js/article-outline.js"></script>
+    <script src="js/segment-bar.js"></script>
+    <script src="js/workbench.js"></script>
+    <script src="js/force-layout.js"></script>
+    <script src="js/knowledge-graph.js"></script>
+    <script src="js/floating-panels.js"></script>
+    <script src="js/stickers.js"></script>
+    <script src="js/tool-pages.js"></script>
+    <script src="js/sidebar-resize.js"></script>
+    <script src="js/ai-tutoring.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
