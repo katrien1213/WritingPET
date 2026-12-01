@@ -2,14 +2,13 @@ const startWritingBtn = document.getElementById('startWritingBtn');
 const setupModal = document.getElementById('setupModal');
 const closeModalBtn = document.getElementById('closeModalBtn');
 const setupForm = document.getElementById('setupForm');
-const writingArea = document.getElementById('writingArea');
 const toggleArchiveBtn = document.getElementById('toggleArchiveBtn');
 const archiveList = document.getElementById('archiveList');
-const progressBar = document.getElementById('progressBar');
-const progressFill = document.getElementById('progressFill');
+const paragraphProgress = document.getElementById('paragraphProgress');
 const progressPercent = document.getElementById('progressPercent');
-const modalWorkbenchHost = document.getElementById('modalWorkbenchHost');
 let writingFocusStarted = null;
+// Writing time is still recorded while Milestones is hidden, so the month's
+// total is complete when the panel is switched back on.
 function recordWritingTime() {
   if (!writingFocusStarted) return;
   const minutes = (Date.now() - writingFocusStarted) / 60000;
@@ -26,6 +25,7 @@ document.getElementById('writingSurface').addEventListener('focusout', recordWri
 window.addEventListener('beforeunload', recordWritingTime);
 
 const topicInput = document.getElementById('topicInput');
+const ideaInput = document.getElementById('ideaInput');
 const deadlineInput = document.getElementById('deadlineInput');
 const wordTargetInput = document.getElementById('wordTargetInput');
 const paragraphInput = document.getElementById('paragraphInput');
@@ -52,32 +52,61 @@ function getCurrentPlan() {
   return storage.getPlans().find((plan) => String(plan.id) === String(currentPlanId));
 }
 
+// One segment per paragraph: width from its weight, colour from its status.
+function drawParagraphProgress(plan) {
+  const data = plan ? paragraphStore.get(plan.id) : null;
+  if (!data) {
+    const empty = document.createElement('span');
+    empty.className = 'status-seg';
+    empty.dataset.status = 'empty';
+    paragraphProgress.replaceChildren(empty);
+    return;
+  }
+  const count = data.paragraphs.length;
+  paragraphProgress.replaceChildren(...data.paragraphs.map((paragraph, index) => {
+    const segment = document.createElement('button');
+    segment.type = 'button';
+    segment.className = 'status-seg';
+    segment.dataset.status = paragraph.status;
+    segment.dataset.id = paragraph.id;
+    segment.style.flexGrow = String(paragraph.weight);
+    const intent = paragraph.intent.trim() || paragraphStore.roleOf(index, count);
+    const words = countWords(paragraph.text);
+    segment.title = `P${index + 1} · ${intent} · ${words.toLocaleString()} / ${paragraphStore.expectedWords(paragraph, plan).toLocaleString()} words · ${paragraph.status}`;
+    segment.setAttribute('aria-label', segment.title);
+    return segment;
+  }));
+}
+
 function updatePlanDisplay(plan = getCurrentPlan()) {
   const words = countWords(writingSections.getContent());
+  const target = plan?.targetWords || 0;
   planFields.topic.textContent = plan?.topic || '—';
   planFields.deadline.textContent = formatDate(plan?.deadline);
-  planFields.target.textContent = `${(plan?.targetWords || 0).toLocaleString()} words`;
+  planFields.target.textContent = `${target.toLocaleString()} words`;
   planFields.paragraphs.textContent = (plan?.paragraphCount || 0).toLocaleString();
-  planFields.progress.textContent = `${words.toLocaleString()} / ${(plan?.targetWords || 0).toLocaleString()} words`;
-  const percentage = plan?.targetWords ? Math.min(100, Math.round((words / plan.targetWords) * 100)) : 0;
-  progressFill.style.width = `${percentage}%`;
-  progressPercent.textContent = `${percentage}%`;
-  progressBar.setAttribute('aria-valuenow', String(percentage));
+  planFields.progress.textContent = target ? `${words.toLocaleString()} / ${target.toLocaleString()} words` : `${words.toLocaleString()} words`;
+  progressPercent.textContent = target ? `${Math.min(100, Math.round((words / target) * 100))}%` : '';
+  drawParagraphProgress(plan);
   floatingPanels.syncToPlan();
 }
 
-function insertIntoWriting(text) {
+// Appends to the writing space the text was dropped on, else the one with the
+// cursor, else the first one on screen.
+function insertIntoWriting(text, targetSpace = null) {
   if (!text) return;
   const active = document.activeElement;
-  const space = [...document.querySelectorAll('#writingSurface .writing-space')].find((candidate) => candidate.getClientRects().length);
-  const editor = active.matches('.writing-space textarea') ? active : space?.lastElementChild;
+  const space = targetSpace || [...document.querySelectorAll('#writingSurface .writing-space')].find((candidate) => candidate.getClientRects().length);
+  const editor = !targetSpace && active.matches('.writing-space textarea') ? active : space?.lastElementChild;
   if (!editor) return;
   editor.value += `${editor.value ? '\n\n' : ''}${text}`;
   editor.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+// Paragraph edits are saved through paragraphStore (see the listener below);
+// this covers the V1 day split, which keeps its own sections.
 function saveCurrentDraft() {
-  if (!currentPlanId) return;
+  if (!currentPlanId || !writingSections.isDeadlineView()) return;
   const plans = storage.getPlans();
   const plan = plans.find((item) => String(item.id) === String(currentPlanId));
   if (!plan) return;
@@ -94,6 +123,20 @@ function renderArchive() {
   archiveModule.renderArchive(archiveList, storage.getPlans(), currentPlanId, expandedPlanId);
 }
 
+// Any change to a project's paragraphs is written back into the project, so
+// the Archive, word counts and a rollback to V1 see the same draft.
+document.addEventListener('paragraphs:change', ({ detail }) => {
+  const plans = storage.getPlans();
+  const plan = plans.find((item) => String(item.id) === detail.planId);
+  if (!plan) return;
+  const isCurrent = detail.planId === String(currentPlanId);
+  paragraphStore.applyToPlan(plan, { deadline: isCurrent && writingSections.isDeadlineView() });
+  plan.updatedAt = new Date().toISOString();
+  storage.savePlans(plans);
+  renderArchive();
+  if (isCurrent) updatePlanDisplay(plan);
+});
+
 writingSections.init({
   getCurrentPlan,
   onChange: () => {
@@ -103,34 +146,41 @@ writingSections.init({
 });
 writingSections.loadPlan(null);
 
+// Builds the paragraphs on first open (from the V1 data) and writes the
+// result back. Not counted as an edit, so the saved date stays the same.
+function syncPlanFromParagraphs(planId) {
+  const plans = storage.getPlans();
+  const plan = plans.find((item) => String(item.id) === String(planId));
+  if (!plan || !paragraphStore.get(plan.id)) return;
+  const fields = () => JSON.stringify([plan.content, plan.sections, plan.sectionsMode, plan.paragraphCount]);
+  const before = fields();
+  paragraphStore.applyToPlan(plan, { deadline: FEATURES.deadlineSplit && plan.sectionsMode === 'deadline' });
+  if (fields() !== before) storage.savePlans(plans);
+}
+
 function loadPlan(plan) {
   currentPlanId = plan.id;
   storage.setActivePlanId(plan.id);
-  writingSections.loadPlan(plan);
-  updatePlanDisplay(plan);
+  syncPlanFromParagraphs(plan.id);
+  const current = getCurrentPlan() || plan;
+  writingSections.loadPlan(current);
+  paragraphCanvas.loadPlan(current);
+  updatePlanDisplay(current);
   renderArchive();
 }
 
 function openModal() {
-  clearGuideDock();
   setupModal.classList.remove('hidden');
   setupModal.setAttribute('aria-hidden', 'false');
   topicInput.focus();
 }
 
 function closeModal() {
-  clearGuideDock();
   setupModal.classList.add('hidden');
   setupModal.setAttribute('aria-hidden', 'true');
 }
 
-function clearGuideDock() {
-  modalWorkbenchHost.replaceChildren();
-  setupModal.classList.remove('guide-expanded');
-}
-
 startWritingBtn.addEventListener('click', openModal);
-document.getElementById('openGuideBtn')?.addEventListener('click', openModal);
 document.getElementById('homeBtn')?.addEventListener('click', () => {
   document.querySelector('.app-shell').classList.remove('focus-mode');
 });
@@ -149,7 +199,7 @@ document.getElementById('homeBtn')?.addEventListener('click', () => {
   setCollapsed(Boolean(localStorage.getItem(NAV_KEY)));
   button.addEventListener('click', () => setCollapsed(!navigation.hidden));
 })();
-['home', 'inspiration', 'aiTutoring'].forEach((section) => {
+['home', 'inspiration', 'aiTutoring', 'file'].forEach((section) => {
   document.getElementById(`${section}Btn`)?.addEventListener('click', (event) => {
     const submenu = document.getElementById(`${section}Subnav`);
     const expand = submenu.hidden;
@@ -157,42 +207,44 @@ document.getElementById('homeBtn')?.addEventListener('click', () => {
     event.currentTarget.setAttribute('aria-expanded', String(expand));
   });
 });
-document.getElementById('generateGuideBtn')?.addEventListener('click', () => {
-  const thought = document.getElementById('guideThought').value.trim();
-  const source = document.getElementById('guideSource').value.trim();
-  const sticker = document.getElementById('guideSticker');
-  sticker.textContent = thought ? `Follow this thread: ${thought}${source ? ` Connect it to ${source.slice(0, 100)}.` : ' Find one concrete example to make it specific.'}` : 'Write one sentence about the question you want this piece to answer.';
-  sticker.hidden = false;
-  if (!modalWorkbenchHost.childElementCount) modalWorkbenchHost.append(workbench.guideDock());
-  setupModal.classList.add('guide-expanded');
-  workbench.addThought(thought || 'A question to answer');
-});
 document.getElementById('writingSurface')?.addEventListener('dragover', (event) => event.preventDefault());
-document.getElementById('writingSurface')?.addEventListener('drop', (event) => { event.preventDefault(); if (!stickers.dropNativeText(event)) insertIntoWriting(event.dataTransfer.getData('text/plain')); });
+document.getElementById('writingSurface')?.addEventListener('drop', (event) => {
+  event.preventDefault();
+  if (!stickers.dropNativeText(event)) insertIntoWriting(event.dataTransfer.getData('text/plain'), event.target.closest('.writing-canvas')?.querySelector('.writing-space'));
+});
+paragraphProgress.addEventListener('click', (event) => {
+  const segment = event.target.closest('.status-seg[data-id]');
+  if (segment) writingSections.showParagraph(segment.dataset.id);
+});
 closeModalBtn.addEventListener('click', closeModal);
 setupModal.addEventListener('click', (event) => {
   if (event.target === setupModal) closeModal();
 });
 
+// Topic and paragraph count are required; deadline and target are optional.
 setupForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const plan = {
     id: Date.now(),
     topic: topicInput.value.trim(),
-    deadline: deadlineInput.value,
-    targetWords: Number(wordTargetInput.value),
-    paragraphCount: Number(paragraphInput.value),
+    deadline: deadlineInput.value || '',
+    targetWords: Number(wordTargetInput.value) || 0,
+    paragraphCount: Math.min(paragraphStore.MAX_PARAGRAPHS, Math.floor(Number(paragraphInput.value)) || 0),
     content: '',
     savedAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
-  if (!plan.topic || !plan.deadline || !plan.targetWords || !plan.paragraphCount) return;
+  if (!plan.topic || plan.paragraphCount < 1) return;
 
+  const idea = ideaInput.value.trim();
+  if (idea) workbench.addThought(idea); // becomes a Thought node in the new map
   storage.savePlans([plan, ...storage.getPlans()]);
   knowledgeGraph.createFor(plan);
   loadPlan(plan);
+  ideaInput.value = '';
   closeModal();
-  writingArea.focus();
+  const first = paragraphStore.get(plan.id)?.paragraphs[0];
+  if (first) writingSections.focusParagraph(first.id);
 });
 
 toggleArchiveBtn.addEventListener('click', () => {
@@ -204,6 +256,7 @@ function clearCurrentPlan() {
   currentPlanId = null;
   storage.setActivePlanId(null);
   writingSections.loadPlan(null);
+  paragraphCanvas.loadPlan(null);
   updatePlanDisplay(null);
   renderArchive();
 }
@@ -227,6 +280,12 @@ planDetails.init({
   storage,
   getCurrentPlan,
   onSave: () => {
+    const plan = getCurrentPlan();
+    const data = plan ? paragraphStore.get(plan.id) : null;
+    // A new paragraph count adds or folds paragraphs; any other field (target,
+    // deadline) can change the expected lengths, so statuses are worked out again.
+    if (data && Number(plan.paragraphCount) !== data.paragraphs.length) paragraphStore.resize(plan.id, plan.paragraphCount, 'details');
+    else if (data) paragraphStore.update(plan.id, null, 'details');
     writingSections.refreshPlan();
     updatePlanDisplay();
     renderArchive();
@@ -236,5 +295,8 @@ planDetails.init({
 const savedPlans = storage.getPlans();
 const lastActivePlan = savedPlans.find((plan) => String(plan.id) === String(storage.getActivePlanId()));
 if (lastActivePlan) loadPlan(lastActivePlan);
-else updatePlanDisplay(null);
+else {
+  paragraphCanvas.loadPlan(null);
+  updatePlanDisplay(null);
+}
 renderArchive();

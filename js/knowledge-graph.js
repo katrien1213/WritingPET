@@ -537,8 +537,33 @@ const knowledgeGraph = (() => {
       const heading = element('div', 'kg-inspector-subhead', 'Connections');
       inspector.replaceChildren(head, title);
       if (node.detail) inspector.append(element('p', 'kg-inspector-detail', node.detail));
-      inspector.append(note, localSelect(), inspectorActions(node), heading, connectionList(node));
+      inspector.append(note, localSelect(), inspectorActions(node));
+      const cited = citedIn(node);
+      if (cited) inspector.append(cited);
+      inspector.append(heading, connectionList(node));
       inspector.scrollTop = 0;
+    }
+
+    // Paragraphs holding a sticker of this node. Stickers made from a selection
+    // carry no node id, so those are matched by their text.
+    function citedIn(node) {
+      const data = planId ? paragraphStore.get(planId) : null;
+      const cited = (data?.paragraphs || []).flatMap((paragraph, index) => (
+        paragraph.evidence.some((item) => item.refId === node.id || (!item.refId && item.label === node.label)) ? [{ index, id: paragraph.id }] : []
+      ));
+      if (!cited.length) return null;
+      const row = element('div', 'kg-cited');
+      row.append(element('span', 'kg-inspector-subhead', 'Cited in'));
+      const open = String(planId) === String(storage.getActivePlanId());
+      cited.forEach(({ index, id }) => {
+        const link = element('button', 'kg-tool', `P${index + 1}`);
+        link.type = 'button';
+        link.disabled = !open;
+        link.title = open ? `Go to paragraph ${index + 1}` : 'Open this project to go to the paragraph';
+        link.addEventListener('click', () => writingSections.focusParagraph(id));
+        row.append(link);
+      });
+      return row;
     }
 
     function select(node) {
@@ -620,7 +645,7 @@ const knowledgeGraph = (() => {
           if (event.key !== 'Enter') return;
           event.preventDefault();
           const { left, bottom } = name.getBoundingClientRect();
-          stickers.offer({ text: node.label, source: 'Knowledge map', x: left, y: bottom });
+          stickers.offer({ text: node.label, source: 'Knowledge map', refId: node.id, x: left, y: bottom });
         });
         const locate = element('button', 'kg-table-locate', '↗');
         locate.type = 'button';
@@ -779,7 +804,7 @@ const knowledgeGraph = (() => {
       lastClick = { node, time: now };
       clearTimeout(pendingSelect);
       if (isDouble) {
-        stickers.offer({ text: node.label, source: 'Knowledge map', x: event.clientX, y: event.clientY });
+        stickers.offer({ text: node.label, source: 'Knowledge map', refId: node.id, x: event.clientX, y: event.clientY });
       } else if (node) {
         // Waits out a possible second click: the details panel could open over the node.
         pendingSelect = setTimeout(() => select(node !== selected ? node : null), DOUBLE_CLICK_MS);
@@ -817,8 +842,52 @@ const knowledgeGraph = (() => {
     });
     observer.observe(stage);
     refreshVisible();
+
+    // Keeps "Cited in" current while stickers come and go in the draft.
+    function onParagraphsChange({ detail }) {
+      if (!root.isConnected) {
+        document.removeEventListener('paragraphs:change', onParagraphsChange);
+        return;
+      }
+      if (detail.planId !== String(planId) || !selected) return;
+      const current = inspector.querySelector('.kg-cited');
+      const next = citedIn(selected);
+      if (current && next) current.replaceWith(next);
+      else if (current) current.remove();
+      else if (next) inspector.querySelector('.kg-inspector-actions')?.after(next);
+    }
+    document.addEventListener('paragraphs:change', onParagraphsChange);
     return root;
   }
 
-  return { create, createFor };
+  // A laid-out, read-only copy of a project's map for the PDF export. Nodes
+  // that were never placed in the panel get the panel's own settled layout.
+  function snapshot(planId) {
+    const graph = readGraph(planId);
+    const plan = findPlan(planId);
+    const nodes = graph.nodes.filter((node) => TYPES[node.type]).map((node) => ({
+      ...node,
+      label: node.followsTopic && plan?.topic ? plan.topic : node.label,
+      vx: 0,
+      vy: 0,
+    }));
+    const byId = new Map(nodes.map((node) => [node.id, node]));
+    const links = graph.links.flatMap(({ s, t, rel }) => (byId.has(s) && byId.has(t) ? [{ source: byId.get(s), target: byId.get(t), rel: rel || 'informs' }] : []));
+    if (nodes.some((node) => node.x == null || node.y == null)) {
+      forceLayout.scatter(nodes);
+      forceLayout.settle(nodes, links, readSettings());
+    }
+    const degree = new Map();
+    links.forEach(({ source, target }) => {
+      degree.set(source.id, (degree.get(source.id) || 0) + 1);
+      degree.set(target.id, (degree.get(target.id) || 0) + 1);
+    });
+    return {
+      nodes: nodes.map(({ id, type, label, detail, x, y }) => ({ id, type, typeLabel: TYPES[type].label, label, detail: detail || '', x, y, links: degree.get(id) || 0 })),
+      links: links.map(({ source, target, rel }) => ({ s: source.id, t: target.id, rel })),
+      shapes: Object.fromEntries(Object.entries(TYPES).map(([type, { shape }]) => [type, SHAPES[shape]])),
+    };
+  }
+
+  return { create, createFor, snapshot };
 })();

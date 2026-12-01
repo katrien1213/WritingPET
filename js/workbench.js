@@ -328,6 +328,8 @@ const workbench = (() => {
     addThought,
     guideDock,
     managingPage,
+    // Weight maths shared with the V2 paragraph store.
+    weights: { apportion, rebalanced, defaultWeights, MIN_WEIGHT },
     guideThoughts: () => readList(MAP_KEY, DEFAULT_THOUGHTS),
     clearGuideThoughts: () => localStorage.removeItem(MAP_KEY),
   };

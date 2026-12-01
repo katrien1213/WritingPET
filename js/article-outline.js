@@ -38,10 +38,12 @@ const articleOutlinePage = (() => {
     return notes?.trim() ? fromNotes(notes, plan) : fromPlan(plan);
   }
 
-  function render(container) {
-    const key = tutoringKey('outline_map');
-    const plan = activePlan();
-    const root = readTutoringState(key, null) || initialTree(plan);
+  // Draws an editable tree. options: root (the tree, edited in place), save(root),
+  // and optionally maxDepth, canAdd(parent, depth), confirmRemove(node, parent,
+  // depth) and placeholder(depth, index, siblingCount). Used by the V1 outline
+  // and by the tree view of the V2 Structure panel.
+  function mountTree(container, options) {
+    const { root, maxDepth = Infinity } = options;
     let zoom = 1;
 
     const page = element('div', 'om');
@@ -59,7 +61,7 @@ const articleOutlinePage = (() => {
     const canvas = page.querySelector('.om-canvas');
     const tree = page.querySelector('.om-tree');
 
-    const save = () => localStorage.setItem(key, JSON.stringify(root));
+    const save = () => options.save(root);
 
     function setZoom(value) {
       zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
@@ -71,31 +73,42 @@ const articleOutlinePage = (() => {
       setZoom(Math.min(1, (canvas.clientWidth - 24) / tree.offsetWidth, (canvas.clientHeight - 24) / tree.offsetHeight));
     }
 
-    function addChild(parent, index = parent.children.length) {
+    function addChild(parent, depth, index = parent.children.length) {
+      if (options.canAdd && !options.canAdd(parent, depth)) return;
       const node = { text: '', children: [] };
       parent.children.splice(index, 0, node);
       save();
       draw(node);
     }
 
-    function removeNode(node, parent) {
-      if (node.children.length && !window.confirm('Delete this branch and everything under it?')) return;
+    function removeNode(node, parent, depth) {
+      if (options.confirmRemove) {
+        if (!options.confirmRemove(node, parent, depth)) return;
+      } else if (node.children.length && !window.confirm('Delete this branch and everything under it?')) {
+        return;
+      }
       parent.children.splice(parent.children.indexOf(node), 1);
       save();
       draw(parent);
     }
 
-    function onKeydown(event, node, parent) {
+    function addSibling(node, parent, depth) {
+      if (parent) addChild(parent, depth - 1, parent.children.indexOf(node) + 1);
+      else addChild(node, depth);
+    }
+
+    function onKeydown(event, node, parent, depth) {
       if (event.key === 'Tab' && !event.shiftKey) {
         event.preventDefault();
-        addChild(node);
+        // At the deepest level allowed, Tab adds a sibling instead of a child.
+        if (depth < maxDepth) addChild(node, depth);
+        else addSibling(node, parent, depth);
       } else if (event.key === 'Enter') {
         event.preventDefault();
-        if (parent) addChild(parent, parent.children.indexOf(node) + 1);
-        else addChild(node);
+        addSibling(node, parent, depth);
       } else if (event.key === 'Backspace' && parent && !event.currentTarget.textContent) {
         event.preventDefault();
-        removeNode(node, parent);
+        removeNode(node, parent, depth);
       } else if (event.key === 'Escape') {
         event.currentTarget.blur();
       }
@@ -113,6 +126,9 @@ const articleOutlinePage = (() => {
     function buildNode(node, parent, depth, textByNode) {
       const box = element('div', `om-node om-depth-${Math.min(depth, 2)}`);
       const text = element('div', 'om-text', node.text);
+      const siblings = parent ? parent.children : [node];
+      const placeholder = options.placeholder?.(depth, siblings.indexOf(node), siblings.length);
+      if (placeholder) text.dataset.placeholder = placeholder;
       text.setAttribute('contenteditable', 'plaintext-only');
       text.setAttribute('role', 'textbox');
       text.setAttribute('aria-label', 'Outline point');
@@ -121,11 +137,11 @@ const articleOutlinePage = (() => {
         node.text = text.textContent;
         save();
       });
-      text.addEventListener('keydown', (event) => onKeydown(event, node, parent));
+      text.addEventListener('keydown', (event) => onKeydown(event, node, parent, depth));
       textByNode.set(node, text);
       const actions = element('div', 'om-actions');
-      actions.append(actionButton('Add a point below', '+', () => addChild(node)));
-      if (parent) actions.append(actionButton('Delete', '×', () => removeNode(node, parent)));
+      if (depth < maxDepth) actions.append(actionButton('Add a point below', '+', () => addChild(node, depth)));
+      if (parent) actions.append(actionButton('Delete', '×', () => removeNode(node, parent, depth)));
       box.append(text, actions);
       return box;
     }
@@ -193,5 +209,11 @@ const articleOutlinePage = (() => {
     requestAnimationFrame(() => { canvas.scrollLeft = (canvas.scrollWidth - canvas.clientWidth) / 2; });
   }
 
-  return { title: 'Article outline', render };
+  function render(container) {
+    const key = tutoringKey('outline_map');
+    const root = readTutoringState(key, null) || initialTree(activePlan());
+    mountTree(container, { root, save: (tree) => localStorage.setItem(key, JSON.stringify(tree)) });
+  }
+
+  return { title: 'Article outline', render, mountTree };
 })();

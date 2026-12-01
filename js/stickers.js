@@ -3,6 +3,7 @@
 const stickers = (() => {
   const COLOR_KEY = 'writingpet_sticker_color';
   const TEXT_SOURCES = [
+    ['.sources-notes', 'Sources & Ideas'],
     ['[data-panel="research"] textarea.tool-notes', 'Literature research'],
     ['.board-notes', 'Knowledge map'],
     ['[data-panel="guided"] textarea.tool-notes', 'Guided writing'],
@@ -98,8 +99,9 @@ const stickers = (() => {
   }
 
   // Whole items such as graph nodes have no text selection to track.
-  function offer({ text, source, x, y }) {
-    open({ text, source, x, y, anchored: true });
+  // refId links the sticker to the graph node it came from.
+  function offer({ text, source, refId, x, y }) {
+    open({ text, source, refId, x, y, anchored: true });
   }
 
   function readTextareaSelection(textarea) {
@@ -218,10 +220,14 @@ const stickers = (() => {
     return ghost;
   }
 
+  // In canvas mode the canvas takes drops instead of the (hidden) editor.
+  const canvasZone = () => (paragraphCanvas.isActive() ? paragraphCanvas.dropZone : null);
+
   // Follows the pointer from chip or sticker; a press without movement is a click.
   function trackDrag(down, getData, { moving = null, onClick = null } = {}) {
     let ghost = null;
     let target = null;
+    let zonePoint = null; // set while over the canvas
 
     function begin() {
       dragging = true;
@@ -237,6 +243,16 @@ const stickers = (() => {
         begin();
       }
       ghost.style.transform = `translate(${event.clientX + 12}px, ${event.clientY + 10}px)`;
+      const zone = canvasZone();
+      if (zone?.accepts(event.clientX, event.clientY)) {
+        zonePoint = { x: event.clientX, y: event.clientY };
+        target = null;
+        showTarget(null);
+        zone.hover(event.clientX, event.clientY);
+        return;
+      }
+      if (zonePoint) zone?.hover(null);
+      zonePoint = null;
       target = dropTarget(event.clientX, event.clientY);
       showTarget(target);
       scrollNearEdge(target, event.clientY);
@@ -256,7 +272,14 @@ const stickers = (() => {
       document.body.classList.remove('sticker-dragging');
       moving?.classList.remove('is-moving');
       dragging = false;
-      if (commit && target) placeSticker(target, getData(), moving);
+      const zone = canvasZone();
+      zone?.hover(null);
+      if (commit && zonePoint && zone) {
+        zone.drop(zonePoint.x, zonePoint.y, getData());
+        if (moving) writingSpace.removeSticker(moving);
+      } else if (commit && target) {
+        placeSticker(target, getData(), moving);
+      }
       lineCache = new WeakMap();
     }
 
@@ -290,12 +313,14 @@ const stickers = (() => {
   }
 
   function currentData() {
-    return { text: current.text, color, source: current.source };
+    return { text: current.text, color, source: current.source, ...(current.refId && { refId: current.refId }) };
   }
 
   function runAction() {
     if (current.sticker) {
       writingSpace.removeSticker(current.sticker);
+    } else if (canvasZone()) {
+      canvasZone().insert(currentData());
     } else {
       const point = insertionPoint();
       if (point) placeSticker(point, currentData());
@@ -361,8 +386,8 @@ const stickers = (() => {
   });
 
   function editSticker(sticker, { clientX, clientY }) {
-    const { text, source } = writingSpace.dataOf(sticker);
-    open({ text, source, x: clientX, y: clientY, anchored: true, sticker });
+    const { text, source, refId } = writingSpace.dataOf(sticker);
+    open({ text, source, refId, x: clientX, y: clientY, anchored: true, sticker });
   }
 
   // Noticing selections anywhere in the source panels
@@ -428,5 +453,13 @@ const stickers = (() => {
     return true;
   }
 
-  return { offer, dropNativeText };
+  // For the canvas: the text being dragged natively from a source panel, if any.
+  function takeNativeDrag() {
+    if (!nativeDrag) return null;
+    const data = { ...nativeDrag, color };
+    nativeDrag = null;
+    return data;
+  }
+
+  return { offer, dropNativeText, takeNativeDrag, color: () => color };
 })();

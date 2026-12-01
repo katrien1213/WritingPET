@@ -1,4 +1,5 @@
 const countdownModule = (() => {
+  if (!FEATURES.focusTimer) return { reset() {}, start() {} };
   const STORAGE_KEY = 'writingpet_countdown';
   const display = document.getElementById('countdownDisplay');
   const fill = document.getElementById('countdownFill');

@@ -27,6 +27,7 @@ const archiveActions = {
           updatedAt: now,
         };
         storage.savePlans([duplicate, ...plans]);
+        paragraphStore.copyProject(plan.id, duplicate.id);
         loadPlan(duplicate);
         return;
       }
@@ -48,6 +49,7 @@ const archiveActions = {
         if (!window.confirm(`Delete “${plan.topic || 'Untitled writing'}”? This cannot be undone.`)) return;
         const remainingPlans = plans.filter((entry) => String(entry.id) !== planId);
         storage.savePlans(remainingPlans);
+        paragraphStore.removeProject(planId);
         if (String(getCurrentPlanId()) === planId) {
           if (remainingPlans.length) loadPlan(remainingPlans[0]);
           else clearCurrentPlan();

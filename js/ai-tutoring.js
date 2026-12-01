@@ -1,4 +1,5 @@
 (() => {
+  if (!FEATURES.tutoringChat) return;
   const launcher = document.getElementById('aiTutorLauncher');
   const panel = document.getElementById('aiTutorPanel');
   const hideButton = document.getElementById('hideAiTutorBtn');

@@ -120,12 +120,15 @@ const floatingPanels = (() => {
     panel.el.style.zIndex = String(topZ);
   }
 
+  // Records for panels switched off by a feature flag are kept as they are,
+  // so turning the flag back on brings the panel back where it was docked.
   function saveDocked() {
     const docked = [...dockList.children].map((el) => {
       const panel = panels.get(el.dataset.panel);
       return { name: panel.name, collapsed: panel.collapsed, height: panel.dockHeight };
     });
-    localStorage.setItem(DOCK_KEY, JSON.stringify(docked));
+    const hidden = loadDocked().filter((entry) => entry && !pages[entry.name]);
+    localStorage.setItem(DOCK_KEY, JSON.stringify([...docked, ...hidden]));
   }
 
   function loadDocked() {

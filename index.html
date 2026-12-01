@@ -21,6 +21,8 @@
       <symbol id="icon-float" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
       <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
       <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+      <symbol id="icon-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+      <symbol id="icon-overview" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7.5h7M8.5 11h7M8.5 14.5h7M8.5 18h4"/></symbol>
       <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
     </svg>
     <div class="app-shell">
@@ -34,11 +36,11 @@
         <section class="session-card" aria-labelledby="progressHeading">
           <div class="plan-heading">
             <div class="header-metrics">
-              <div class="progress-summary"><h2 id="progressHeading">Progress</h2><div id="progressBar" class="progress-bar" role="progressbar" aria-label="Writing progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressFill" class="progress-fill"></span></div><span id="progressPercent" class="progress-percent">0%</span></div>
-              <div class="countdown-widget"><div class="countdown-controls"><button id="setCountdownBtn" class="countdown-control" type="button">Set</button><button id="toggleCountdownBtn" class="countdown-control" type="button">Start</button><button id="resetCountdownBtn" class="countdown-control" type="button">Reset</button></div><div class="countdown-track-row"><h2>Focus timer</h2><div id="countdownBar" class="progress-bar" role="progressbar" aria-label="Countdown remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="countdownFill" class="progress-fill"></span></div><span id="countdownDisplay" class="countdown-display">25:00</span></div></div>
+              <div class="progress-summary"><h2 id="progressHeading">Progress</h2><div id="paragraphProgress" class="status-bar" role="group" aria-label="Paragraph progress: one segment per paragraph"></div><span id="progressPercent" class="progress-percent">0%</span></div>
+              <div class="countdown-widget" data-feature="focusTimer"><div class="countdown-controls"><button id="setCountdownBtn" class="countdown-control" type="button">Set</button><button id="toggleCountdownBtn" class="countdown-control" type="button">Start</button><button id="resetCountdownBtn" class="countdown-control" type="button">Reset</button></div><div class="countdown-track-row"><h2>Focus timer</h2><div id="countdownBar" class="progress-bar" role="progressbar" aria-label="Countdown remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="countdownFill" class="progress-fill"></span></div><span id="countdownDisplay" class="countdown-display">25:00</span></div></div>
             </div><span id="progressValue" class="plan-progress">0 / 0 words</span>
           </div>
-          <ul class="plan-list"><li><button class="split-trigger" type="button" data-split-mode="deadline" aria-label="Split writing by days until deadline"><span class="split-icon"><i></i><i></i></span></button><span>Deadline</span><strong id="deadlineValue" data-plan-field="deadline" title="Click to edit">—</strong></li><li><span>Target</span><strong id="targetValue" data-plan-field="targetWords" title="Click to edit">0 words</strong></li><li><button class="split-trigger" type="button" data-split-mode="paragraphs" aria-label="Split writing by paragraph count"><span class="split-icon"><i></i><i></i></span></button><span>Paragraphs</span><strong id="paragraphValue" data-plan-field="paragraphCount" title="Click to edit">0</strong></li></ul>
+          <ul class="plan-list"><li><button class="split-trigger" type="button" data-split-mode="deadline" data-feature="deadlineSplit" aria-label="Split writing by days until deadline"><span class="split-icon"><i></i><i></i></span></button><span>Deadline</span><strong id="deadlineValue" data-plan-field="deadline" title="Click to edit">—</strong></li><li><span>Target</span><strong id="targetValue" data-plan-field="targetWords" title="Click to edit">0 words</strong></li><li><span>Paragraphs</span><strong id="paragraphValue" data-plan-field="paragraphCount" title="Click to edit">0</strong></li><li><button id="overviewBtn" class="overview-toggle" type="button" aria-pressed="false" title="Show every paragraph on one scrolling page"><svg class="icon" aria-hidden="true"><use href="#icon-overview"></use></svg><span>Overview</span></button></li></ul>
         </section>
         <div id="writingSurface" class="writing-surface"><div id="plainSpace" class="writing-space"><textarea id="writingArea" aria-label="Writing area" placeholder="Begin with the first line..."></textarea></div><div id="writingSections" class="writing-sections" hidden></div></div>
       </main>
@@ -53,20 +55,29 @@
           <nav id="mainNavigation" class="tool-navigation" aria-label="Main navigation">
             <button class="tool-nav-btn main-nav-btn" type="button" id="homeBtn" aria-expanded="false" aria-controls="homeSubnav"><span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#icon-home"></use></svg></span><span>Home</span><span class="nav-chevron"><svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg></span></button>
             <div id="homeSubnav" class="sub-navigation" hidden>
-              <button class="sub-nav-btn" type="button" data-tool-page="cowriter">Cowork space</button>
-              <button class="sub-nav-btn" type="button" data-tool-page="milestones">Milestones</button>
-              <button class="sub-nav-btn" type="button" data-tool-page="managing">Managing panel</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="structure">Structure</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="cowriter" data-feature="cowork">Cowork space</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="milestones" data-feature="milestones">Milestones</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="managing" data-feature="legacyPanels">Managing panel</button>
             </div>
             <button class="tool-nav-btn main-nav-btn" type="button" id="inspirationBtn" aria-expanded="false" aria-controls="inspirationSubnav"><span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#icon-bulb"></use></svg></span><span>Inspiration board</span><span class="nav-chevron"><svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg></span></button>
             <div id="inspirationSubnav" class="sub-navigation" hidden>
-              <button class="sub-nav-btn" type="button" data-tool-page="research">Literature research</button>
-              <button class="sub-nav-btn" type="button" data-tool-page="inspiration">Knowledge map</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="sources">Sources &amp; Ideas</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="research" data-feature="legacyPanels">Literature research</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="inspiration" data-feature="legacyPanels">Knowledge map</button>
             </div>
             <button class="tool-nav-btn main-nav-btn" type="button" id="aiTutoringBtn" aria-expanded="false" aria-controls="aiTutoringSubnav"><span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#icon-spark"></use></svg></span><span>AI tutoring</span><span class="nav-chevron"><svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg></span></button>
             <div id="aiTutoringSubnav" class="sub-navigation" hidden>
-              <button class="sub-nav-btn" type="button" data-tool-page="outline">Article outline</button>
-              <button class="sub-nav-btn" type="button" data-tool-page="tasks">Task planning</button>
-              <button class="sub-nav-btn" type="button" data-tool-page="guided">Guided writing</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="coach">Coach</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="outline" data-feature="legacyPanels">Article outline</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="tasks" data-feature="taskPlanning">Task planning</button>
+              <button class="sub-nav-btn" type="button" data-tool-page="guided" data-feature="legacyPanels">Guided writing</button>
+            </div>
+            <button class="tool-nav-btn main-nav-btn" type="button" id="fileBtn" aria-expanded="false" aria-controls="fileSubnav"><span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg></span><span>File</span><span class="nav-chevron"><svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg></span></button>
+            <div id="fileSubnav" class="sub-navigation" hidden>
+              <button class="sub-nav-btn" type="button" data-editor-mode="writing" aria-pressed="true">Writing mode</button>
+              <button class="sub-nav-btn" type="button" data-editor-mode="canvas" aria-pressed="false">Canvas mode</button>
+              <button id="exportBtn" class="sub-nav-btn" type="button" aria-haspopup="dialog" aria-controls="exportModal">Export as PDF…</button>
             </div>
             <button id="startWritingBtn" class="tool-nav-btn main-nav-btn project-nav-btn" type="button"><span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg></span><span>Start new project</span></button>
           </nav>
@@ -85,8 +96,8 @@
 
     <div id="floatingPanelLayer" class="floating-panel-layer"></div>
 
-    <button id="aiTutorLauncher" class="ai-tutor-launcher" type="button" aria-controls="aiTutorPanel" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#icon-spark"></use></svg><span>AI Tutoring</span></button>
-    <section id="aiTutorPanel" class="ai-tutor-panel" aria-label="AI Tutoring" hidden>
+    <button id="aiTutorLauncher" class="ai-tutor-launcher" type="button" data-feature="tutoringChat" aria-controls="aiTutorPanel" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#icon-spark"></use></svg><span>AI Tutoring</span></button>
+    <section id="aiTutorPanel" class="ai-tutor-panel" aria-label="AI Tutoring" data-feature="tutoringChat" hidden>
       <header class="ai-tutor-header"><div><span class="eyebrow">WRITING COMPANION</span><h2>AI Tutoring</h2></div><button id="hideAiTutorBtn" class="text-button" type="button">Hide</button></header>
       <div id="aiTutorMessages" class="ai-tutor-messages" aria-live="polite"><p class="ai-tutor-welcome">Share a question or a paragraph you’re working through.</p></div>
       <form id="aiTutorForm" class="ai-tutor-form"><textarea id="aiTutorInput" rows="2" aria-label="Message AI Tutoring" placeholder="Ask about your writing..."></textarea><button type="submit" aria-label="Send message">↑</button></form>
@@ -94,65 +105,50 @@
     </section>
 
     <div id="setupModal" class="modal hidden" aria-hidden="true">
-      <div class="modal-card guided-card">
+      <div class="modal-card setup-card">
         <div class="modal-header">
-          <h2>Set your writing goal</h2>
+          <h2>Start a new piece</h2>
           <button id="closeModalBtn" class="icon-btn" type="button" aria-label="Close">
             ×
           </button>
         </div>
 
-        <div class="guided-columns"><form id="setupForm">
+        <form id="setupForm">
           <label>
             <span>Writing topic</span>
-            <input
-              id="topicInput"
-              type="text"
-              name="topic"
-              maxlength="80"
-              placeholder="A quiet city morning"
-              required
-            />
+            <input id="topicInput" type="text" name="topic" maxlength="80" placeholder="A quiet city morning" required />
           </label>
 
           <label>
-            <span>Deadline</span>
-            <input id="deadlineInput" type="date" name="deadline" required />
-          </label>
-
-          <label>
-            <span>Target words</span>
-            <input
-              id="wordTargetInput"
-              type="number"
-              name="wordTarget"
-              min="100"
-              step="50"
-              placeholder="2000"
-              required
-            />
+            <span>First idea <em class="optional">optional</em></span>
+            <textarea id="ideaInput" name="idea" rows="2" placeholder="A question, a snag, or a source you keep returning to"></textarea>
           </label>
 
           <label>
             <span>Paragraphs</span>
-            <input
-              id="paragraphInput"
-              type="number"
-              name="paragraphCount"
-              min="1"
-              max="20"
-              placeholder="6"
-              required
-            />
+            <input id="paragraphInput" type="number" name="paragraphCount" min="1" max="20" placeholder="6" required />
           </label>
 
+          <details class="more-settings">
+            <summary>More settings</summary>
+            <div class="more-settings-fields">
+              <label>
+                <span>Deadline <em class="optional">optional</em></span>
+                <input id="deadlineInput" type="date" name="deadline" />
+              </label>
+              <label>
+                <span>Target words <em class="optional">optional</em></span>
+                <input id="wordTargetInput" type="number" name="wordTarget" min="100" step="50" placeholder="2000" />
+              </label>
+            </div>
+          </details>
+
           <button class="primary-btn full-width" type="submit">Create writing space</button>
-        </form><section class="guide-pane"><span class="eyebrow">AI WRITING GUIDE</span><h3>Start with what you have.</h3><p>Capture the question, the snag, or the source you keep returning to.</p><label><span>Current thought & difficulties</span><textarea id="guideThought" placeholder="What are you trying to say? Where are you stuck?"></textarea></label><label><span>Literature source</span><textarea id="guideSource" placeholder="Paste a citation, quote, or source link..."></textarea></label><button id="generateGuideBtn" class="secondary-btn" type="button">Generate guiding sticker</button><div id="guideSticker" class="guide-sticker" hidden></div></section></div>
-        <div id="modalWorkbenchHost" class="modal-workbench-host" aria-live="polite"></div>
+        </form>
       </div>
     </div>
 
-    <div id="countdownModal" class="modal hidden" aria-hidden="true">
+    <div id="countdownModal" class="modal hidden" aria-hidden="true" data-feature="focusTimer">
       <div class="modal-card">
         <div class="modal-header">
           <h2>Set countdown</h2>
@@ -168,8 +164,40 @@
       </div>
     </div>
 
+    <div id="exportModal" class="modal hidden" aria-hidden="true">
+      <div class="modal-card export-card" role="dialog" aria-modal="true" aria-labelledby="exportHeading">
+        <div class="modal-header">
+          <h2 id="exportHeading">Export as PDF</h2>
+          <button id="closeExportModalBtn" class="icon-btn" type="button" aria-label="Close">×</button>
+        </div>
+        <form id="exportForm">
+          <p id="exportProject" class="export-project"></p>
+          <fieldset class="export-group">
+            <legend>Main document</legend>
+            <label class="export-option is-fixed"><input type="checkbox" checked disabled /><span class="export-check" aria-hidden="true"></span><span class="export-option-text"><strong>Writing</strong><em id="exportWordCount">Text from the writing panel</em></span></label>
+          </fieldset>
+          <fieldset class="export-group">
+            <legend><span>Appendix <em class="optional">· compressed to 1–2 pages</em></span><button id="exportSelectAll" class="text-button" type="button">Select all</button></legend>
+            <label class="export-option"><input type="checkbox" name="stickers" data-appendix /><span class="export-check" aria-hidden="true"></span><span class="export-option-text"><strong>Stickers</strong><em>Numbered in the text, listed with their source</em></span></label>
+            <label class="export-option"><input type="checkbox" name="graph" data-appendix /><span class="export-check" aria-hidden="true"></span><span class="export-option-text"><strong>Graph</strong><em>Knowledge map figure</em></span></label>
+            <label class="export-option"><input type="checkbox" name="table" data-appendix /><span class="export-check" aria-hidden="true"></span><span class="export-option-text"><strong>Table</strong><em>Knowledge map entries</em></span></label>
+            <label class="export-option"><input type="checkbox" name="notes" data-appendix /><span class="export-check" aria-hidden="true"></span><span class="export-option-text"><strong>Notes</strong><em>Sources &amp; Ideas notes and images</em></span></label>
+            <label class="export-option"><input type="checkbox" name="tree" data-appendix /><span class="export-check" aria-hidden="true"></span><span class="export-option-text"><strong>Tree</strong><em>Thesis, paragraph intents and points</em></span></label>
+          </fieldset>
+          <p class="export-hint">Your browser’s print dialog opens: choose <strong>Save as PDF</strong>.</p>
+          <div class="export-actions">
+            <button id="cancelExportBtn" class="secondary-btn" type="button">Cancel</button>
+            <button class="primary-btn" type="submit">Export PDF</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="js/features.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/demo-project.js"></script>
+    <script src="js/paragraphs.js"></script>
+    <script src="js/canvas.js"></script>
     <script src="js/plan.js"></script>
     <script src="js/archive.js"></script>
     <script src="js/archive-actions.js"></script>
@@ -190,9 +218,13 @@
     <script src="js/knowledge-graph.js"></script>
     <script src="js/floating-panels.js"></script>
     <script src="js/stickers.js"></script>
+    <script src="js/structure-panel.js"></script>
+    <script src="js/sources-panel.js"></script>
+    <script src="js/coach.js"></script>
     <script src="js/tool-pages.js"></script>
     <script src="js/sidebar-resize.js"></script>
     <script src="js/ai-tutoring.js"></script>
+    <script src="js/export-pdf.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>

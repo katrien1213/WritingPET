@@ -35,6 +35,10 @@ const writingSpace = (() => {
       text: data.text.replace(/[]/g, ''),
       color: isColor(data.color) ? data.color : COLORS[0].name,
       source: String(data.source || ''),
+      // Optional, added in V2: the knowledge-map node the sticker came from.
+      ...(data.refId && { refId: String(data.refId) }),
+      // Optional: the canvas card this sticker was adopted from, so canvas links follow it.
+      ...(data.cid && { cid: String(data.cid) }),
     };
     const sticker = document.createElement('div');
     sticker.className = 'sticker';
@@ -67,21 +71,29 @@ const writingSpace = (() => {
     return block;
   }
 
+  // In the editor overview every space grows to fit its text, so the page
+  // scrolls as one document.
+  const inOverview = (space) => Boolean(space.closest('.is-overview'));
+
   // With stickers present the space scrolls as one page, so every textarea
   // grows to fit its text. Without them a single textarea scrolls by itself.
   function refresh(space) {
     const hasStickers = Boolean(space.querySelector('.sticker'));
     space.classList.toggle('has-stickers', hasStickers);
+    const grow = hasStickers || inOverview(space);
     const scrollTop = space.scrollTop;
+    const page = space.closest('.writing-sections'); // resetting heights below must not make it jump
+    const pageTop = page?.scrollTop;
     space.querySelectorAll('textarea').forEach((block) => {
       block.style.height = '';
-      block.rows = hasStickers ? 1 : 2;
-      if (hasStickers) {
+      block.rows = grow ? 1 : 2;
+      if (grow) {
         block.style.height = 'auto';
         block.style.height = `${block.scrollHeight}px`;
       }
     });
     space.scrollTop = scrollTop;
+    if (page) page.scrollTop = pageTop;
   }
 
   const emitChange = (space) => space.dispatchEvent(new Event('input', { bubbles: true }));
@@ -151,7 +163,7 @@ const writingSpace = (() => {
   // Pass the existing #writingArea for the plain editor; sections get a new one.
   function adopt(space) {
     space.addEventListener('input', (event) => {
-      if (space.classList.contains('has-stickers') && event.target.matches('textarea')) refresh(space);
+      if ((space.classList.contains('has-stickers') || inOverview(space)) && event.target.matches('textarea')) refresh(space);
     });
     space.addEventListener('keydown', (event) => onKeydown(event, space));
     resizeObserver.observe(space);
@@ -203,5 +215,5 @@ const writingSpace = (() => {
 
   const dataOf = (sticker) => JSON.parse(sticker.dataset.sticker);
 
-  return { COLORS, adopt, create, fill, read, insertSticker, removeSticker, recolor, dataOf };
+  return { COLORS, adopt, create, fill, read, refresh, insertSticker, removeSticker, recolor, dataOf };
 })();
