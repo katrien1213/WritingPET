@@ -1093,6 +1093,8 @@ button.profile-avatar:focus-visible { outline: 2px solid var(--accent); outline-
 .lead-todo-items label { min-width: 0; flex: 1; display: flex; align-items: flex-start; gap: 6px; padding: 3px 4px; color: var(--text-normal); font-size: var(--fs-ui); line-height: 1.4; cursor: pointer; }
 .lead-todo-items input { flex: none; margin: 1px 0 0; accent-color: var(--accent); }
 .lead-todo-items li.is-done label span { color: var(--text-faint); text-decoration: line-through; }
+.lead-due { flex: none; padding: 3px 2px; color: var(--text-faint); font-size: var(--fs-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lead-todo-items li.is-done .lead-due { text-decoration: line-through; }
 .lead-item-remove { flex: none; padding: 2px 6px; border: 0; background: none; color: var(--text-faint); cursor: pointer; opacity: 0; }
 .lead-todo-items li:hover .lead-item-remove, .lead-item-remove:focus-visible { opacity: 1; }
 .lead-add input { width: 100%; padding: 3px 6px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-normal); font-size: var(--fs-ui); }

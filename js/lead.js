@@ -58,60 +58,14 @@ const lead = (() => {
     ],
   };
 
-  const DEMO_READING = [
-    ['Steel 2007', 'meta-analysis: task aversion, low self-efficacy and impulsiveness'],
-    ['Steel & König 2006', 'temporal motivation theory'],
-    ['Sirois & Pychyl 2013', 'procrastination as short-term mood repair'],
-    ['Tice & Baumeister 1997', 'costs of procrastination over a semester'],
-    ['Flower & Hayes 1981', 'cognitive process theory of writing'],
-    ['Bereiter & Scardamalia 1987', 'knowledge-telling vs knowledge-transforming'],
-    ['Kellogg 1988', 'outlining and attentional overload'],
-    ['Wood, Bruner & Ross 1976', 'the origin of scaffolding'],
-    ['Gollwitzer 1999', 'implementation intentions'],
-    ['Noy & Zhang 2023', 'generative AI and writing productivity'],
-    ['Kasneci et al. 2023', 'risks and opportunities of LLMs in education'],
-    ['van Eerde & Klingsieck 2018', 'what works against procrastination'],
-  ];
-
-  const DEMO_TODO = [
-    {
-      title: 'Collect & read literature',
-      items: [
-        ...DEMO_READING.map(([source, topic]) => `Read ${source} — ${topic}`),
-        'Turn each key finding into a sticker in Sources & Ideas',
-      ],
-    },
-    {
-      title: 'Settle the core argument',
-      items: [
-        'Write the thesis in one sentence',
-        'Fix RQ1–RQ3 and drop anything they do not cover',
-        'State H1–H3, each with the measure that tests it',
-        'Choose the control: a linear editor with the same AI',
-        'Write down the strongest counter-argument (fragments may not cohere) and your answer',
-      ],
-    },
-    { title: 'Complete the first draft', items: 'draft' },
-    {
-      title: 'Revise & polish',
-      items: [
-        'Read P1 → P6 aloud: does each paragraph lead to the next?',
-        'Give every Point paragraph at least one piece of evidence',
-        'Check every citation against the original source (the demo citations were written from memory)',
-        'Add a short note on how AI was used in writing',
-        'Proofread and trim to the word target',
-        'Export as PDF with the sticker appendix',
-      ],
-    },
-  ];
-
   const GENERIC_POINTS = {
     Opening: ['Why this question matters to the reader', 'What the reader will know by the end'],
     Point: ['The one claim this paragraph makes', 'The source or example that backs it up', 'How it moves the thesis forward'],
     Closing: ['How the points add up to the thesis', 'What question is still open'],
   };
 
-  const BLOCK_SHARE = [0.25, 0.15, 0.4, 0.2]; // of the time left until the deadline
+  // Four steps, each with its share of the time left until the deadline.
+  const TASK_SHARE = [0.25, 0.15, 0.4, 0.2];
 
   // State
 
@@ -122,7 +76,10 @@ const lead = (() => {
   function readState(planId) {
     try {
       const saved = JSON.parse(localStorage.getItem(keyFor(planId)));
-      if (saved && typeof saved === 'object') return { view: 'brief', ...saved };
+      if (saved && typeof saved === 'object') {
+        if (saved.todo && !Array.isArray(saved.todo.items)) saved.todo = null; // older, more detailed checklist
+        return { view: 'brief', ...saved };
+      }
     } catch (error) {
       // fall through to a fresh state
     }
@@ -185,47 +142,32 @@ const lead = (() => {
   }
 
   function todoFor(plan) {
-    const paragraphs = paragraphsOf(plan);
-    const demo = demoProject.isDemo(plan.id);
-    const topic = plan.topic || 'your topic';
-    const blocks = demo ? DEMO_TODO : [
-      { title: 'Collect & read literature', items: [`Find 5–8 key sources on “${topic}”`, 'Read each one and note its main finding', 'Turn each key finding into a sticker in Sources & Ideas'] },
-      { title: 'Settle the core argument', items: ['Write the thesis in one sentence', 'Give every paragraph an intent', 'Write down the strongest counter-argument and your answer'] },
-      { title: 'Complete the first draft', items: 'draft' },
-      { title: 'Revise & polish', items: ['Read the draft aloud: does each paragraph lead to the next?', 'Give every Point paragraph at least one piece of evidence', 'Check every citation against its source', 'Proofread and trim to the word target', 'Export as PDF'] },
-    ];
+    const sources = demoProject.isDemo(plan.id) ? '12 key sources' : '5–8 key sources';
+    const tasks = [`Collect & read literature (${sources})`, 'Settle the core argument', 'Complete the first draft', 'Revise & polish'];
     const dues = dueDates(plan);
-    return blocks.map((block, index) => ({
-      id: uid(),
-      title: block.title,
-      due: dues[index] || '',
-      items: (block.items === 'draft'
-        ? paragraphs.map((paragraph, number) => `Draft P${number + 1}${paragraph.intent ? ` · ${paragraph.intent}` : ` (${paragraph.role})`}${paragraph.words ? ` — about ${paragraph.words.toLocaleString()} words` : ''}`)
-        : block.items
-      ).map((text) => ({ id: uid(), text, done: false })),
-    }));
+    return tasks.map((text, index) => ({ id: uid(), text, due: dues[index] || '', done: false }));
   }
 
-  // Splits the days left until the deadline across the blocks.
+  // Splits the days left until the deadline across the four tasks.
   function dueDates(plan) {
     if (!plan.deadline) return [];
     const end = new Date(`${plan.deadline}T00:00:00`);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const days = Math.round((end - today) / 86400000);
-    if (Number.isNaN(days) || days < BLOCK_SHARE.length) return [];
+    if (Number.isNaN(days) || days < TASK_SHARE.length) return [];
     let used = 0;
-    return BLOCK_SHARE.map((share, index) => {
+    return TASK_SHARE.map((share, index) => {
       used += share;
       const date = new Date(today);
-      date.setDate(today.getDate() + (index === BLOCK_SHARE.length - 1 ? days : Math.round(days * used)));
+      date.setDate(today.getDate() + (index === TASK_SHARE.length - 1 ? days : Math.round(days * used)));
       return date.toISOString().slice(0, 10);
     });
   }
 
   function generate(kind, plan) {
     const result = kind === 'brief' ? briefFor(plan) : todoFor(plan);
-    return new Promise((resolve) => setTimeout(() => resolve({ ...(kind === 'brief' ? result : { blocks: result }), generatedAt: new Date().toISOString() }), THINK_MS));
+    return new Promise((resolve) => setTimeout(() => resolve({ ...(kind === 'brief' ? result : { items: result }), generatedAt: new Date().toISOString() }), THINK_MS));
   }
 
   // Rendering
@@ -248,27 +190,20 @@ const lead = (() => {
   }
 
   function todoMarkup(todo) {
-    const allItems = todo.blocks.flatMap((block) => block.items);
-    const doneAll = allItems.filter((item) => item.done).length;
-    const blocks = todo.blocks.map((block) => {
-      const done = block.items.filter((item) => item.done).length;
-      const due = block.due ? `by ${shortDate(new Date(`${block.due}T00:00:00`))}` : '';
-      return `
-        <section class="lead-todo-block" data-block="${block.id}">
-          <div class="lead-todo-head"><strong>${escapeHtml(block.title)}</strong><span>${due ? `${due} · ` : ''}${done}/${block.items.length}</span></div>
-          <div class="milestone-meter"><i style="width:${block.items.length ? (done / block.items.length) * 100 : 0}%"></i></div>
-          <ul class="lead-todo-items">${block.items.map((item) => `
-            <li class="${item.done ? 'is-done' : ''}">
-              <label><input type="checkbox" data-item="${item.id}" ${item.done ? 'checked' : ''} /><span>${escapeHtml(item.text)}</span></label>
-              <button type="button" class="lead-item-remove" data-remove="${item.id}" aria-label="Remove task">×</button>
-            </li>`).join('')}</ul>
-          <form class="lead-add"><input maxlength="140" placeholder="+ Add a task" aria-label="Add a task to ${escapeHtml(block.title)}" /></form>
-        </section>`;
-    }).join('');
+    const done = todo.items.filter((item) => item.done).length;
+    const rows = todo.items.map((item) => `
+      <li class="${item.done ? 'is-done' : ''}">
+        <label><input type="checkbox" data-item="${item.id}" ${item.done ? 'checked' : ''} /><span>${escapeHtml(item.text)}</span></label>
+        ${item.due ? `<span class="lead-due">by ${shortDate(new Date(`${item.due}T00:00:00`))}</span>` : ''}
+        <button type="button" class="lead-item-remove" data-remove="${item.id}" aria-label="Remove task">×</button>
+      </li>`).join('');
     return `
       <div class="lead-result">
-        <div class="lead-todo-total"><span>${doneAll} of ${allItems.length} tasks done</span><div class="milestone-meter"><i style="width:${allItems.length ? (doneAll / allItems.length) * 100 : 0}%"></i></div></div>
-        ${blocks}
+        <div class="lead-todo-total"><span>${done} of ${todo.items.length} done</span><div class="milestone-meter"><i style="width:${todo.items.length ? (done / todo.items.length) * 100 : 0}%"></i></div></div>
+        <section class="lead-todo-block">
+          <ul class="lead-todo-items">${rows}</ul>
+          <form class="lead-add"><input maxlength="140" placeholder="+ Add a task" aria-label="Add a task" /></form>
+        </section>
       </div>`;
   }
 
@@ -286,7 +221,7 @@ const lead = (() => {
     const view = state.view === 'todo' ? 'todo' : 'brief';
     const current = state[view];
     const labels = { brief: 'AI brief', todo: 'AI todo' };
-    const hints = { brief: 'Drafts an outline: thesis, questions and what each paragraph covers.', todo: 'Drafts a checklist from reading to final polish, paced to your deadline.' };
+    const hints = { brief: 'Drafts an outline: thesis, questions and what each paragraph covers.', todo: 'Drafts four steps — literature, core argument, first draft, revision — paced to your deadline.' };
     let body;
     if (busy === view) body = `<div class="lead-busy" role="status"><span class="lead-spinner" aria-hidden="true"></span>${view === 'brief' ? 'Drafting your outline…' : 'Planning your tasks…'}</div>`;
     else if (current) body = view === 'brief' ? briefMarkup(current) : todoMarkup(current);
@@ -311,7 +246,7 @@ const lead = (() => {
 
   async function run(kind, plan) {
     const state = readState(plan.id);
-    const ticked = kind === 'todo' && state.todo?.blocks.some((block) => block.items.some((item) => item.done));
+    const ticked = kind === 'todo' && state.todo?.items.some((item) => item.done);
     if (ticked && !window.confirm('Regenerating replaces your checklist, including ticked tasks. Continue?')) return;
     busy = kind;
     draw();
@@ -350,26 +285,25 @@ const lead = (() => {
       }
       const remove = event.target.closest('[data-remove]');
       if (remove) {
-        updateTodo(plan.id, (todo) => todo.blocks.forEach((block) => {
-          block.items = block.items.filter((item) => item.id !== remove.dataset.remove);
-        }));
+        updateTodo(plan.id, (todo) => {
+          todo.items = todo.items.filter((item) => item.id !== remove.dataset.remove);
+        });
       }
     });
     page.addEventListener('change', (event) => {
       const id = event.target.dataset.item;
       if (!id) return;
-      updateTodo(plan.id, (todo) => todo.blocks.forEach((block) => block.items.forEach((item) => {
+      updateTodo(plan.id, (todo) => todo.items.forEach((item) => {
         if (item.id === id) item.done = event.target.checked;
-      })));
+      }));
     });
     page.addEventListener('submit', (event) => {
       event.preventDefault();
       const input = event.target.querySelector('input');
       const text = input.value.trim();
-      const blockId = event.target.closest('[data-block]')?.dataset.block;
-      if (!text || !blockId) return;
-      updateTodo(plan.id, (todo) => todo.blocks.find((block) => block.id === blockId)?.items.push({ id: uid(), text, done: false }));
-      mounted.container.querySelector(`[data-block="${blockId}"] .lead-add input`)?.focus();
+      if (!text) return;
+      updateTodo(plan.id, (todo) => todo.items.push({ id: uid(), text, due: '', done: false }));
+      mounted.container.querySelector('.lead-add input')?.focus();
     });
   }
 

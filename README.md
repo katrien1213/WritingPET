@@ -13,7 +13,7 @@ It runs entirely in your browser. There is no account, no server and nothing to 
 - **Collect material.** The *Sources & Ideas* panel holds notes and a knowledge map. Select text or double-click a node to make a sticker, then drag it into a paragraph as evidence.
 - **See the structure.** The *Structure* panel lists the paragraphs with their weights, status and evidence, as a list or as a tree.
 - **Get coaching.** The *Coach* panel gives hints that match each paragraph's scaffold level (L3 → L0). Support is gradually withdrawn as the writer progresses.
-- **Lead** (AI tutoring → Lead): *AI brief* drafts an outline (thesis, questions, what each paragraph covers); *AI todo* drafts a checklist from reading the literature to the final polish, paced to the deadline. Both are templates for now.
+- **Lead** (AI tutoring → Lead): *AI brief* drafts an outline (thesis, questions, what each paragraph covers); *AI todo* drafts four steps (literature, core argument, first draft, revision) paced to the deadline. Both are templates for now.
 - **Canvas mode** (File → Canvas mode): every paragraph becomes a glass card on a canvas you can pan and zoom.
   - A dashed line shows the reading order.
   - Drop material into a card to adopt it as evidence, or onto empty space to keep it as a candidate.
