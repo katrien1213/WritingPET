@@ -14,15 +14,27 @@ function recordWritingTime() {
   const minutes = (Date.now() - writingFocusStarted) / 60000;
   writingFocusStarted = null;
   if (minutes < 0.1) return;
+  writingStats.addMinutes(minutes);
   const key = `writingpet_month_hours_${new Date().getFullYear()}_${new Date().getMonth()}`;
   localStorage.setItem(key, String(Number(localStorage.getItem(key) || 0) + minutes / 60));
   localStorage.setItem('writingpet_month_hours', localStorage.getItem(key));
 }
-document.getElementById('writingSurface').addEventListener('focusin', (event) => {
-  if (event.target.matches('textarea')) writingFocusStarted = Date.now();
+// Editors in writing mode and on the canvas both count as writing time.
+const WRITING_EDITOR = '#writingSurface textarea, .canvas-surface textarea';
+document.addEventListener('focusin', (event) => {
+  if (event.target.matches(WRITING_EDITOR)) writingFocusStarted = Date.now();
 });
-document.getElementById('writingSurface').addEventListener('focusout', recordWritingTime);
+document.addEventListener('focusout', (event) => {
+  if (event.target.matches(WRITING_EDITOR)) recordWritingTime();
+});
 window.addEventListener('beforeunload', recordWritingTime);
+// Long sessions are saved every minute, so the profile chart stays current
+// and a crash loses at most a minute.
+setInterval(() => {
+  if (!writingFocusStarted || document.hidden) return;
+  recordWritingTime();
+  if (document.activeElement?.matches(WRITING_EDITOR)) writingFocusStarted = Date.now();
+}, 60000);
 
 const topicInput = document.getElementById('topicInput');
 const ideaInput = document.getElementById('ideaInput');
@@ -133,6 +145,7 @@ document.addEventListener('paragraphs:change', ({ detail }) => {
   paragraphStore.applyToPlan(plan, { deadline: isCurrent && writingSections.isDeadlineView() });
   plan.updatedAt = new Date().toISOString();
   storage.savePlans(plans);
+  writingStats.recordWords(plan.id, countWords(plan.content));
   renderArchive();
   if (isCurrent) updatePlanDisplay(plan);
 });
@@ -163,6 +176,7 @@ function loadPlan(plan) {
   storage.setActivePlanId(plan.id);
   syncPlanFromParagraphs(plan.id);
   const current = getCurrentPlan() || plan;
+  writingStats.track(current); // its existing text is not counted as written today
   writingSections.loadPlan(current);
   paragraphCanvas.loadPlan(current);
   updatePlanDisplay(current);

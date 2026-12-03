@@ -67,14 +67,15 @@ const floatingPanels = (() => {
     };
   }
 
-  function defaultRect() {
+  // A page may ask for a larger first size with `size: { w, h }`.
+  function defaultRect(page) {
     const floating = [...panels.values()].filter((panel) => !panel.docked).length;
     const offset = floating * CASCADE_STEP;
     return clampRect({
       x: sidebar.getBoundingClientRect().right + 24 + offset,
       y: 62 + offset,
-      w: Math.max(MIN_WIDTH, Math.round(window.innerWidth / 4)),
-      h: Math.max(MIN_HEIGHT, Math.round(window.innerHeight / 3)),
+      w: Math.max(MIN_WIDTH, page?.size?.w || Math.round(window.innerWidth / 4)),
+      h: Math.max(MIN_HEIGHT, page?.size?.h || Math.round(window.innerHeight / 3)),
     });
   }
 
@@ -151,7 +152,7 @@ const floatingPanels = (() => {
   }
 
   function undock(panel) {
-    panel.rect = defaultRect();
+    panel.rect = defaultRect(panel.page);
     panel.docked = false;
     panel.collapsed = false;
     layer.append(panel.el);
@@ -295,7 +296,7 @@ const floatingPanels = (() => {
     el.querySelector('.float-panel-title').textContent = page.title;
     const body = el.querySelector('.float-panel-body');
     const chosenProject = String(readProjectChoices()[name] || '');
-    const panel = { name, page, el, body, docked, collapsed, dockHeight, maximized: false, rect: defaultRect(), chosenProject };
+    const panel = { name, page, el, body, docked, collapsed, dockHeight, maximized: false, rect: defaultRect(page), chosenProject };
 
     el.addEventListener('pointerdown', (event) => {
       raise(panel);

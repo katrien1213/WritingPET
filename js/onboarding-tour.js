@@ -16,6 +16,12 @@ const onboardingTour = (() => {
       zh: ['欢迎使用 WritingStudio', '这是一个起草阶段的写作空间：可以逐段写作、不必按顺序，结构会随着正文一起成形。第一次访问时会打开一个示例项目，可以随意探索。接下来约一分钟，依次介绍每个区域。'],
     },
     {
+      targets: ['#profileBtn'],
+      placement: 'right',
+      en: ['Your profile', 'Click the round avatar to see your week: writing time per day, words written, the progress of every project, and a weekly word goal you can set.'],
+      zh: ['个人主页', '点击圆形头像查看本周概况：每天的写作时间、本周累计字数、每个项目的进度，以及可以自己设定的本周字数目标。'],
+    },
+    {
       targets: ['.editor-toolbar'],
       placement: 'bottom',
       en: ['Top bar', 'Click the topic to rename your piece. The buttons on the left expand the writing area (hiding the sidebar) and switch between light and dark themes.'],

@@ -20,6 +20,7 @@ It runs entirely in your browser. There is no account, no server and nothing to 
   - Draw typed links between cards (Progression, Contrast, Cause, Example, Echo), including links from a single piece of evidence.
   - Double-click a card to write in it; several cards can be open at once.
 - **Export as PDF** (File → Export as PDF…): a compact copy of the text. You can add an appendix of stickers, the knowledge map, tables, notes and the structure tree, fitted to 1–2 pages.
+- **Your writing profile**: click the round avatar next to *WritingStudio* to see this week's writing time per day, words written, the progress of every project, and a weekly word goal.
 - **Light and dark themes**: use the moon button in the top bar.
 
 ## Taking part in a user test
