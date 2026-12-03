@@ -2,7 +2,7 @@
 // initialised and binds no shortcuts; its code and saved data stay untouched,
 // so switching a flag back to true restores the V1 behaviour.
 const FEATURES = {
-  cowork: false,          // Home → Cowork space
+  cowork: true,           // Home → Cowork space (re-enabled after V2)
   milestones: false,      // Home → Milestones
   deadlineSplit: false,   // ▦ next to Deadline: split the editor by days
   taskPlanning: false,    // AI tutoring → Task planning

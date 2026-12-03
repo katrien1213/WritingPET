@@ -22,7 +22,7 @@ For the V1 layout and behaviour, see [`V1explanation.md`](../V1explanation.md).
 | One big editor; ▦ splits it by days or by paragraphs | The editor is **always split by paragraph**; ▦ switches between *all paragraphs* and *one paragraph* |
 | Progress bar + % + word count; Managing panel segment bar | One **status bar**, one segment per paragraph, plus the word count |
 | Setup modal: topic, deadline, target, paragraphs (all required) + AI writing guide + workbench | **Start a new piece**: topic, first idea (optional), paragraphs; deadline and target under *More settings* (optional) |
-| Focus timer, AI Tutoring chat, Cowork, Milestones, Task planning | Hidden behind feature flags |
+| Focus timer, AI Tutoring chat, Milestones, Task planning | Hidden behind feature flags (Cowork space is switched back on) |
 
 ---
 
@@ -30,7 +30,7 @@ For the V1 layout and behaviour, see [`V1explanation.md`](../V1explanation.md).
 
 ```js
 const FEATURES = {
-  cowork: false,          // Home → Cowork space
+  cowork: true,           // Home → Cowork space (re-enabled after V2)
   milestones: false,      // Home → Milestones
   deadlineSplit: false,   // ▦ next to Deadline: split the editor by days
   taskPlanning: false,    // AI tutoring → Task planning

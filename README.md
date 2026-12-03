@@ -63,5 +63,5 @@ You can also serve the folder with any static server, for example `python3 -m ht
 ## For researchers
 
 - The canvas records interaction events (adopting evidence, creating links, moving cards, editing) in the visitor's browser, under `writingpet_canvas_log_<projectId>`. These logs stay on the participant's computer.
-- Hidden V1 features (cowork space, milestones, timer, chat and others) can be switched back on in `js/features.js`.
+- Hidden V1 features (milestones, timer, chat and others) can be switched back on in `js/features.js`.
 - The V1 version is kept at git tag `v1`.

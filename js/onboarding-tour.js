@@ -47,6 +47,13 @@ const onboardingTour = (() => {
       zh: ['Home → 结构面板', '查看和调整文章结构：编辑论点，以及每段的意图、权重和状态；拖动卡片调整顺序；可在列表和树状视图之间切换。面板可以浮动、停靠在侧栏或最大化。'],
     },
     {
+      targets: ['#homeBtn', '[data-tool-page="cowriter"]'],
+      reveal: 'home',
+      placement: 'right',
+      en: ['Home → Cowork space', 'Write alongside friends. Create a team, invite friends by name or email, see how far each of you is towards the target, and share your progress with a note so you can follow each other’s work.'],
+      zh: ['Home → 协作空间', '和朋友一起写作。创建小组，用名字或邮箱邀请好友，查看每个人完成目标的百分比，还可以附上留言分享自己的进度，彼此了解写作情况。'],
+    },
+    {
       targets: ['#inspirationBtn', '[data-tool-page="sources"]'],
       reveal: 'inspiration',
       placement: 'right',
