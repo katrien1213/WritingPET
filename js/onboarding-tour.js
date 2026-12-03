@@ -74,6 +74,13 @@ const onboardingTour = (() => {
       zh: ['AI tutoring → 段落教练', '教练会跟随光标所在的段落。提示的多少取决于该段的支架级别：L3 有引导问题和句子开头，L0 不再提示。卡住时可以点击“要更多提示”。'],
     },
     {
+      targets: ['#aiTutoringBtn', '[data-tool-page="lead"]'],
+      reveal: 'aiTutoring',
+      placement: 'right',
+      en: ['AI tutoring → Lead', 'Not sure where to begin? AI brief drafts an outline (thesis, questions and what each paragraph covers). AI todo turns the piece into a checklist, from reading the literature to the final polish, paced to your deadline.'],
+      zh: ['AI tutoring → 写作引导', '不知道从哪里开始？AI brief 自动生成大纲（论点、研究问题、每段要写什么）；AI todo 自动生成任务清单，从阅读文献到修改完善，并按截止日期安排进度。'],
+    },
+    {
       targets: ['#fileBtn', '#fileSubnav'],
       reveal: 'file',
       placement: 'right',

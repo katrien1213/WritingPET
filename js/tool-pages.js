@@ -8,6 +8,7 @@
     sources: sourcesPanel,
     coach: coach.page,
     profile: profilePanel.page,
+    lead: lead.page,
     ...(FEATURES.cowork && { cowriter: cowriterPage }),
     ...(FEATURES.milestones && { milestones: milestonesPage }),
     ...(FEATURES.taskPlanning && { tasks: taskPlanningPage }),
