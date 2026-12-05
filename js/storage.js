@@ -5,9 +5,15 @@ const ACTIVE_PLAN_KEY = 'writingpet_active_plan';
 // material rather than the writer's own words, so they are not counted.
 const STICKER_TOKEN = /\uE000[^\uE001]*\uE001/;
 
+// Chinese, Japanese and Korean characters count one each (so a Chinese
+// "word" target reads as 字); everything else counts by whitespace-separated word.
+const CJK_CHAR = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/g;
+
 function countWords(text) {
-  const trimmed = (text || '').replace(new RegExp(STICKER_TOKEN, 'g'), ' ').trim();
-  return trimmed ? trimmed.split(/\s+/).length : 0;
+  const plain = (text || '').replace(new RegExp(STICKER_TOKEN, 'g'), ' ');
+  const cjk = (plain.match(CJK_CHAR) || []).length;
+  const rest = plain.replace(CJK_CHAR, ' ').replace(/[\u3000-\u303f\uff00-\uffef]/g, ' ').trim();
+  return cjk + (rest ? rest.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length : 0);
 }
 
 const storage = {

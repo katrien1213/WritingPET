@@ -9,6 +9,7 @@ const FEATURES = {
   tutoringChat: false,    // bottom-right ✦ AI Tutoring chat
   focusTimer: false,      // focus timer + Set countdown modal
   legacyPanels: false,    // V1 panels (Article outline, Managing panel, Literature research, Knowledge map, Guided writing)
+  pet: true,              // desktop pet + its "Pet" switch in the sidebar (js/pet.js)
 };
 
 // Markup that belongs to a feature carries data-feature="<flag>". Runs before

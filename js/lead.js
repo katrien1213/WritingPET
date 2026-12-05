@@ -115,6 +115,10 @@ const lead = (() => {
 
   function briefFor(plan) {
     const paragraphs = paragraphsOf(plan);
+    if (zhDemoProject.isDemo(plan.id)) {
+      const brief = zhDemoProject.brief();
+      return { title: plan.topic, ...brief, sections: brief.sections.map((section, index) => ({ ...section, words: paragraphs[index]?.words || 0 })) };
+    }
     if (demoProject.isDemo(plan.id)) {
       return {
         title: plan.topic,
@@ -143,7 +147,7 @@ const lead = (() => {
 
   function todoFor(plan) {
     const sources = demoProject.isDemo(plan.id) ? '12 key sources' : '5–8 key sources';
-    const tasks = [`Collect & read literature (${sources})`, 'Settle the core argument', 'Complete the first draft', 'Revise & polish'];
+    const tasks = zhDemoProject.isDemo(plan.id) ? zhDemoProject.todo() : [`Collect & read literature (${sources})`, 'Settle the core argument', 'Complete the first draft', 'Revise & polish'];
     const dues = dueDates(plan);
     return tasks.map((text, index) => ({ id: uid(), text, due: dues[index] || '', done: false }));
   }
@@ -233,7 +237,7 @@ const lead = (() => {
       </div>
       ${current && busy !== view ? `<div class="lead-meta"><span>${escapeHtml(plan.topic || 'Untitled writing')}</span><button type="button" class="text-button" data-generate="${view}">Regenerate</button></div>` : ''}
       ${body}
-      <p class="lead-note">Prototype: drafted from templates, not a live AI.</p>`;
+      ${zhDemoProject.isDemo(plan.id) ? '' : '<p class="lead-note">Prototype: drafted from templates, not a live AI.</p>'}`;
     // Ticking a task redraws the page: keep the reader where they were.
     const previous = mounted.container.querySelector('.lead-page');
     const keepScroll = previous && previous.dataset.leadView === view && previous.dataset.leadPlan === String(plan.id) ? previous.scrollTop : 0;

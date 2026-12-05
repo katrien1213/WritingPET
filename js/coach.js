@@ -59,6 +59,10 @@ const coach = (() => {
       prompts.missing = missingFor(paragraph, role);
       return prompts;
     }
+    if (zhDemoProject.isDemo(planId)) {
+      // The Chinese user-test project has prompts written for each of its paragraphs.
+      return { ...prompts, ...zhDemoProject.coachPrompts(paragraph, index, level) };
+    }
     prompts.questions = [...QUESTIONS[role]];
     if (paragraph.intent.trim()) prompts.questions.push(`Does every sentence serve “${paragraph.intent.trim()}”?`);
     if (level >= 3) {
@@ -72,7 +76,8 @@ const coach = (() => {
   }
 
   // The V1 guide's template, aimed at one paragraph.
-  function respond(paragraph, thought) {
+  function respond(paragraph, thought, planId) {
+    if (zhDemoProject.isDemo(planId)) return zhDemoProject.coachReply(paragraph, thought);
     const intent = paragraph.intent.trim();
     const parts = [`Follow this thread: ${thought}`];
     parts.push(intent ? `Tie it back to what this paragraph should do: “${intent}”.` : 'Then write one sentence about what this paragraph should do.');
@@ -148,7 +153,7 @@ const coach = (() => {
       openHistory = true; // so the answer is visible after the redraw
       paragraphStore.update(planId, (data) => {
         const target = data.paragraphs.find(({ id }) => id === paragraph.id);
-        target?.history.push({ kind: 'ask', prompt: thought, text: respond(target, thought), at: new Date().toISOString() });
+        target?.history.push({ kind: 'ask', prompt: thought, text: respond(target, thought, planId), at: new Date().toISOString() });
       }, 'coach');
     });
     input.addEventListener('keydown', (event) => {

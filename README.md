@@ -9,7 +9,7 @@ It runs entirely in your browser. There is no account, no server and nothing to 
 ## What you can do
 
 - **Plan a project.** Set a title, a word target and a deadline. The essay is split into paragraphs, each with an intent ("what this paragraph does") and its own word target.
-- **Write paragraph by paragraph.** Click a segment of the progress bar to open one paragraph. Use **Overview** to see the whole text on one scrolling page.
+- **Write paragraph by paragraph.** Click a segment of the progress bar to show just that paragraph; **Overview** stacks every paragraph on one scrolling page.
 - **Collect material.** The *Sources & Ideas* panel holds notes and a knowledge map. Select text or double-click a node to make a sticker, then drag it into a paragraph as evidence.
 - **See the structure.** The *Structure* panel lists the paragraphs with their weights, status and evidence, as a list or as a tree.
 - **Get coaching.** The *Coach* panel gives hints that match each paragraph's scaffold level (L3 → L0). Support is gradually withdrawn as the writer progresses.

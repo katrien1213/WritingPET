@@ -37,6 +37,7 @@ const FEATURES = {
   tutoringChat: false,    // bottom-right ✦ AI Tutoring chat
   focusTimer: false,      // focus timer + Set countdown modal
   legacyPanels: false,    // Article outline, Managing panel, Literature research, Knowledge map, Guided writing
+  pet: true,              // desktop pet + its "Pet" switch in the sidebar (section 13)
 };
 ```
 
@@ -176,7 +177,7 @@ All three use the existing floating / docking / maximise window system unchanged
 
 ## 6. Other changes
 
-- **Status bar** (session card): one segment per paragraph, width = weight, colour = status. Hover shows `P2 · intent · words / expected · status`; click shows that paragraph on its own in the writing panel (and leaves the overview). Total words stay in small text, and the % appears only when there's a target.
+- **Status bar** (session card): one segment per paragraph, width = weight, colour = status. Hover shows `P2 · intent · words / expected · status`; click shows only that paragraph in the writing panel (and leaves the overview). Total words stay in small text, and the % appears only when there's a target.
 - **Status colours** (existing tokens only):
 
   | Status | Token |
@@ -208,6 +209,7 @@ All three use the existing floating / docking / maximise window system unchanged
 | `writingpet_docked_panels` | records for hidden panels are kept | — |
 | — | new | `writingpet_coach_log_<id>` (More-hints clicks) |
 | — | new | `writingpet_structure_view` (`list` / `tree`) |
+| — | new | `writingpet_pet` (desktop pet, section 13) |
 
 ---
 
@@ -219,6 +221,7 @@ All three use the existing floating / docking / maximise window system unchanged
 - `js/structure-panel.js`
 - `js/sources-panel.js`
 - `js/coach.js`
+- `js/pet.js` and `assets/pet/` (desktop pet, section 13)
 - `docs/V2-explanation.md`
 
 **Changed:**
@@ -270,7 +273,7 @@ Script order: `features → storage → demo-project → paragraphs → … → 
 
 **Paragraphs ▦ removed.** The button next to *Paragraphs* that showed one paragraph at a time is gone. The *Paragraphs* number can still be clicked and edited. The ⤢ on each section still expands one paragraph.
 
-**Overview** (button in the session bar, after *Paragraphs*):
+**Overview** (button in the session bar, after *Paragraphs*). *Updated in section 14: the paragraph grid is gone.*
 - Stacks every paragraph full width on one page that scrolls up and down. Each paragraph grows to fit its text.
 - You can write in it; everything saves as usual. Structure cards and *Cited in* links scroll to the paragraph.
 - Clicking a segment of the progress bar leaves the overview and shows only that paragraph. Only the Overview button puts every paragraph on one page.
@@ -375,3 +378,204 @@ Both keys are copied when a project is duplicated and removed when it's deleted.
   - floating windows: fill .3, blur 20px
   - a diagonal sheen, a bright rim and a soft inner glow
   - the text area of an open card is frosted too
+
+---
+
+## 13. Desktop pet (`js/pet.js`)
+
+A small companion that floats above the editor. Every 10% of progress a project reaches unlocks one more look. Unlocking only makes a choice available: the pet changes only when the writer picks it.
+
+### Switching it on and off
+- **Feature flag:** `pet` in `js/features.js`.
+  - `false`: nothing mounts. The sidebar switch (`data-feature="pet"`) is removed, `pet.js` returns at once, and no `writingpet_pet` key is written.
+- **Sidebar:** the **Pet** switch sits above Archive. It shows or hides the pet, and its state is saved. The pet starts off.
+
+### Where it sits
+- `position: fixed`, `z-index: 4`, placed after `#floatingPanelLayer` in the DOM.
+  - It is above the editor and floating panels.
+  - It is below modals (5), the AI chat (9), sticker popups (12) and the tour (100).
+- **Default spot:** bottom level with the Archive box, far enough right of the sidebar that the Form bubble stays clear of it. Until the pet is moved by hand, it follows the sidebar's width.
+- **Clicks pass through transparency:** only the visible picture takes the mouse (`.pet-hit`, sized per picture). The transparent canvas around it doesn't block the editor.
+
+### Interaction
+Click the pet to show or hide five thought bubbles:
+
+| Bubble | Usual place | Tray content |
+|---|---|---|
+| **Decoration** | top | Accessories only (no pet). Picking one switches the pet to that wearing picture. |
+| **Gift** | upper left | Gifts only. Picking one switches the pet to the matching gift-interaction picture. |
+| **Form** | left | Rabbit, Cat, and a lock (third form, never unlocked) |
+| **Evolve** | right | The three growth stages: Baby, Young, Adult |
+| **Action** | upper right | Poses |
+
+- **Trays:** click a bubble to open its tray; only one tray is open at a time.
+  - Each tray has a title and an *unlocked / total* count.
+  - Up to five items sit in one row; more items wrap into two rows (6 → 3 × 2, 8 → 4 × 2).
+- **One look at a time:** decoration, gift and action each replace the whole picture, so only one is shown. Picking one takes off the others. Clicking the one that is shown takes it off.
+- **Stage and looks:** wearing, gift and action pictures are all drawn on the stage-2 body.
+  - While one of them is shown, the pet appears at stage 2. Taking it off returns to the chosen stage.
+  - Picking a stage in Evolve takes the look off, so the change is visible.
+- **Locked items:** grey, with a small lock badge. Clicking one gives a small shake and changes nothing. The hover tip says "Keep writing to unlock".
+- **New items:** a red dot marks items unlocked but not looked at yet.
+  - The dot appears on the item, on its bubble and on the pet.
+  - Opening the tray clears the bubble's dot. The pet never changes by itself.
+- **Dragging:** hold about 200 ms, then drag. The pet stays inside the window, and its position is saved when you let go. A drag never counts as a click.
+- **Closing:** click empty space or press Esc.
+- **Near an edge:** each bubble, in the order Decoration → Form → Evolve → Gift → Action, takes the free spot closest to its usual angle.
+  - Spots come from two rings around the pet. Each bubble must stay inside the window, off the pet and off the other bubbles.
+  - A tray goes beside its bubble, or above or below the whole group, wherever it covers least.
+- **Editor focus:** the pet takes no focus on a mouse press, so the caret stays in the editor.
+- **Translation:** tooltips read `aria-label`, so the 中 / EN switch translates them.
+
+### On the desktop (outside the browser)
+A web page cannot draw outside its browser window. So when the pet is dragged out, it moves into a **Document Picture-in-Picture** window: a small window that stays on top and can sit anywhere on the screen. This works in Chrome and Edge 116+.
+
+- **Drag out:** hold the pet and drag the pointer past the edge of the browser window.
+  - A "Release to put on your desktop" label appears.
+  - Release there: the pet leaves the page and opens in the desktop window, wearing the same look.
+- **Move it:** drag the desktop window by its top bar.
+  - The browser decides where the window first opens and remembers where it was last put.
+  - A page cannot set the window's screen position, so it does not open exactly where the pointer was released.
+- **Back to writing:** double-click the pet in the desktop window. The writing tab comes to the front, the window closes, and the pet is back in the page where it left.
+  - Closing the window with its own × does the same.
+  - Turning the **Pet** switch off also closes the window.
+- **While on the desktop:**
+  - The pet follows theme changes.
+  - It hops when something is unlocked.
+  - It shows the red dot when there is something new.
+  - A single click makes it bounce.
+- **User activation:** opening the window needs the user activation from the drag. If the drag lasts so long that the activation runs out, the pet stays in the page and says "Drag it out a little faster to put it on your desktop".
+- **Other browsers** (Safari, Firefox): the pet simply stops at the window edge, as before.
+
+### Unlocking
+**Start:** Rabbit, stage 1.
+
+**How progress counts:**
+- Each project counts once at every 10%, using the same rounded percentage shown next to the progress bar.
+- Projects without a target don't count. Counts from all projects add up.
+- Deleting text never locks anything again, and the same milestone never counts twice.
+- On the first run, and after a v1 save, the milestones already reached are recorded without unlocking anything.
+
+Each count unlocks the next item. There are **41** in total, so about four finished projects unlock everything:
+
+| # | Unlocks |
+|---|---|
+| 1–10 | Rabbit: Crown, Carrot, Young, Idle, Headphones, Clover, Sway, Scarf, Adult, Heart |
+| 11–20 | **Cat**, then Cat: Knit hat, Fish toy, Young, Tail-curl sit, Bell collar, Yarn ball, Stretch, Headphones, Adult |
+| 21–30 | Rabbit: Blink, Polka bow, Celebrate, Sleep cap, Book, Hold, Writer, Sleep, Chef, Gardener |
+| 31–41 | Cat: Leaf, Paw lick, Lucky collar, Paw box, Crouch, Fish sunglasses, Laser pointer, Pounce, Christmas outfit, Chick toy, Belly up |
+
+- **Each unlock:** the item's picture pops out above the pet with "Unlocked …!", and the pet hops.
+- **Several at once** (for example after pasting text) show one note: "Unlocked N new items!".
+- **How progress is read:** `pet.js` listens to the existing `paragraphs:change` event. It is registered after `app.js`, so the project is already saved when it reads it. The progress calculation itself is unchanged.
+
+### Demo shortcuts
+- **Shift + click the pet:** unlock the next item. When everything is unlocked, it shows "Everything is unlocked".
+- **Shift + Alt + click the pet:** reset to the starting state. The position is kept, and progress already reached is recorded again without unlocking.
+
+### Saved data: `writingpet_pet`
+```js
+{
+  version: 2,
+  enabled: false,
+  position: { x, y } | null,                          // null = default spot
+  selected: { form: 1 | 2, stage: 1 | 2 | 3, decoration: 0 | n, gift: 0 | n, action: 0 | n },
+  unlockStep: 0,                                      // 0–41
+  countedMilestones: { [projectId]: [10, 20, …, 100] },
+  fresh: ['1.decoration.1', …]                        // unlocked, not looked at yet
+}
+```
+- **Old saves:** a save from the first version (no `version`) keeps its switch and position, and the unlock path starts again.
+- No other key is read or written.
+
+### Art (`assets/pet/`, 84 files, about 2.9 MB)
+Form 1 = rabbit (`Pet1_Rabbit`), form 2 = cat (`Pet2_Cat`).
+
+**What each tray uses**
+| | Rabbit | Cat |
+|---|---|---|
+| Stages | `rabbit_s01/02/03_front` | 幼年态 / 少年态 / 成年态 正视 |
+| Decorations | `Wearing_Previews/rabbit_s02_wear_*` (crown, headphones, scarf, bow, sleep_cap, writer, chef, gardener) | `坐姿戴…` (毛球针织帽, 红领结金铃铛, 银灰色耳机, 元宝红绳项圈, 蓝色鱼形墨镜, 圣诞毛衣+帽) |
+| Decoration thumbnails | `Outfits/Individual` (chef → chef hat, gardener → straw hat, writer → glasses) | the single items (bell collar → 红色铃铛项圈, Christmas → 驯鹿纹圣诞毛衣) |
+| Gifts | `Interactions/*` (carrot, clover, heart, book) | 怀抱橙色小鱼玩偶, 拨弄毛线球, 侧卧抱绿叶, 纸箱探头搭爪, 扑追激光红点, 怀抱蓝色小鸡玩偶 |
+| Gift thumbnails | `Gifts/Rabbit/rabbit_gift_*` | 橙色小鱼玩偶, 米白条纹毛线球, 绿叶, 爪印纸箱, 红点激光笔, and the chick cropped from its interaction picture |
+| Actions | `Actions/rabbit_s02_action_a01–a06` | 动作姿态 (盘尾坐, 伸懒腰, 舔爪, 伏身, 扑跃, 仰躺) |
+
+**Gifts left out:** gifts with no interaction picture are not used (rabbit: strawberry, pudding, cup, watering can, plant, blanket, mushroom; cat: 猫抓板, 猫罐头, 彩虹泡泡, 纸团, 纸筒, 逗猫棒, 金色铃铛).
+
+**File names:** `{rabbit,cat}_{stage,deco,gift,action}_{n}.png`, each with a 112 px `_thumb.png`. Stage thumbnails show the pet; decoration and gift thumbnails show the item only.
+
+**Canvas:** every picture shares one 330 × 311 canvas, with the feet on the same point.
+- **Rabbit:** the stage, wearing and interaction art share the source framing.
+- **Cat renders, and the rabbit's action sheet:** sized by body area, then checked by eye.
+- **Hit boxes:** each picture's hit box is in `HIT` in `pet.js`.
+
+### Manual test checklist
+1. **Switch:** toggle **Pet** on and off. Reload: the switch state is kept.
+2. **Default position:** with a fresh `writingpet_pet`, the pet's feet are level with the Archive box. No bubble covers the sidebar.
+3. **Drag vs click:**
+   - A quick click opens the five bubbles.
+   - Hold ~0.2 s and drag: the pet moves, and the bubbles do **not** open on release.
+   - A fast swipe without holding neither moves the pet nor opens anything.
+4. **Pass-through:** click just beside the pet, on the transparent part of its box. The editor gets the click, not the pet.
+5. **Inside the window:** drag past each edge. The pet stops at the edge. Reload: it is where you left it.
+6. **Trays:**
+   - Each bubble opens its tray, and only one tray is open at a time.
+   - Decoration and Gift show items only.
+   - The counts read e.g. `0/8`, `0/4`, `1/2`, `1/3`, `0/6` on a fresh start.
+7. **Closing:** click empty space, or press Esc. Everything closes.
+8. **Edges:** drag the pet into each corner and to the top middle, and open every tray. Nothing leaves the screen or covers the pet.
+9. **Locked items:** grey with a lock badge. Clicking shakes and changes nothing. Hover shows "Keep writing to unlock". The lock in Form never opens.
+10. **Demo path:**
+    - Shift + click 41 times. The notes follow the table above, and the pet itself never changes.
+    - Red dots appear on the pet, the bubbles and the items. Opening a tray clears its bubble's dot.
+    - A 42nd Shift + click shows "Everything is unlocked".
+    - Shift + Alt + click resets.
+11. **Picking:**
+    - Choose a decoration: the pet wears it (wearing picture).
+    - Choose a gift: the decoration comes off and the gift-interaction picture shows. Click the gift again: back to the chosen stage.
+    - Choose Adult in Evolve, then an action. Switch to Cat: the look is cleared, and the stage is kept if the cat has it unlocked.
+12. **Real progress:** in a project with a target, writing to 47% gives 4 unlocks, and passing 50% gives one more. Deleting and re-crossing 50% gives none. 100% gives the remaining five for that project.
+13. **Reload:** form, stage, look, unlocks, red dots and position all come back.
+14. **Editor and other features:**
+    - Clicking the pet while typing keeps the caret in the editor.
+    - Floating panels still drag, and stickers still drag and drop.
+    - Modals and the tour cover the pet.
+15. **Themes and language:** check day and dark mode, and 中 / EN (names, tips and notes are translated).
+16. **Desktop (Chrome / Edge):**
+    - Drag the pet past the window edge: the label appears. Release: a small always-on-top window opens with the pet, and the pet is gone from the page.
+    - Move that window anywhere on the screen.
+    - Double-click the pet: the writing tab comes back with the pet in it. Repeat, and close the window with ×: same result.
+17. **Flag off:** set `pet: false`. There is no switch, no pet, and no `writingpet_pet` key.
+
+---
+
+## 14. Chinese user-test project and the stacked editor
+
+### The editor is no longer split into blocks
+The writing panel used to tile the paragraphs into a grid, more blocks the more paragraphs there were. Now it shows one of two things:
+- **Overview** (button in the session bar, after *Paragraphs*; the default): every paragraph stacked full width on one scrolling page, each growing to fit its text. Clicking it while one paragraph is shown keeps that paragraph in view.
+- **One paragraph:** clicking a progress-bar segment (e.g. the first) fills the whole writing panel with that paragraph only. Structure cards and *Cited in* links switch the shown paragraph the same way.
+- The ⤢ on each section is gone. `writingpet_overview` is `'1'` (overview) or `'0'` (one paragraph); a missing value means overview. The day split, when its flag is on, is stacked.
+
+### Chinese word count
+`countWords` (`js/storage.js`) counts each Chinese, Japanese or Korean character as one, and everything else by whitespace-separated word (tokens with no letter or digit, such as a lone "—", no longer count). Targets, paragraph status, the progress bar and pet unlocks all use it.
+
+### 人工智能时代，我们应该如何重新设计写作体验？ (`js/demo-project-zh.js`)
+A second seeded project for user tests in Chinese. It is seeded once per browser (`writingpet_zh_demo_seeded`), opened as the active project, and can be deleted from the Archive like any other.
+
+| Setting | Value |
+|---|---|
+| Paragraphs | 4 (weights 20 / 30 / 30 / 20 → 200 / 300 / 300 / 200 字) |
+| Target | 1000 字 |
+| Deadline | 2026-12-20 |
+| Draft | empty: the participant writes it |
+
+What an AI would generate is written out by hand:
+- **Structure** (list and tree): thesis, four paragraph intents and their points, seeded into `writingpet_paragraphs_<id>`.
+- **Sources & Ideas:** a 50-node knowledge map (questions, theories, studies, concepts, features, measures, thoughts) in `writingpet_map_<id>`; the Table shows the same nodes. **Notes** (literature excerpts, the writer's ideas, a to-check list) in `writingpet_sources_notes_<id>`.
+- **Lead:** the AI brief (thesis, three questions, a four-paragraph outline with sources) and the four AI todo steps, both in Chinese. The "Prototype: drafted from templates" line is hidden for this project.
+- **Coach:** a tip, guiding questions and two sentence starters written for each paragraph; **Ask** replies in Chinese with questions instead of text.
+
+Citations were written from memory (Kosmyna et al. 2025 is a preprint): check them before reusing them.
+

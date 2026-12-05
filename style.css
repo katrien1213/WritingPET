@@ -1103,3 +1103,108 @@ button.profile-avatar:focus-visible { outline: 2px solid var(--accent); outline-
 .lead-add input { width: 100%; padding: 3px 6px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-normal); font-size: var(--fs-ui); }
 .lead-add input:hover { border-color: var(--border-soft); }
 .lead-add input:focus { border-color: var(--accent); outline: 0; background: var(--glass-field); }
+
+/* Desktop pet (js/pet.js). Above the editor and floating panels (z-index 4,
+   later in the DOM), below modals (5), the AI panel (9), sticker popups (12)
+   and the tour (100). */
+.pet-toggle-row { flex: none; display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding: 6px 6px 5px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: var(--fs-ui); font-weight: 500; }
+.pet-toggle-row + .archive-box { margin-top: 0; }
+.pet-switch { position: relative; width: 26px; height: 15px; flex: none; padding: 0; border: 0; border-radius: 999px; background: var(--track); cursor: pointer; transition: background .18s ease; }
+.pet-switch-knob { position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .2s cubic-bezier(.34, 1.4, .64, 1); }
+.pet-switch[aria-checked="true"] { background: var(--accent); }
+.pet-switch[aria-checked="true"] .pet-switch-knob { transform: translateX(11px); }
+.pet-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pet { --pet-spring: cubic-bezier(.34, 1.56, .64, 1); position: fixed; z-index: 4; pointer-events: none; top: 0; left: 0; width: 117px; height: 110px; font-family: var(--font); will-change: transform; }
+.pet[hidden] { display: none; }
+.pet-body { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; transform-origin: 50% 100%; }
+.pet-body:focus-visible { outline: 2px solid var(--accent); outline-offset: -6px; border-radius: 50%; }
+.pet-sprite { position: absolute; inset: 0; display: block; pointer-events: none; transform-origin: 50% 100%; transition: transform .2s var(--pet-spring), filter .2s ease; }
+.pet-img { display: block; width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 100%; animation: pet-breathe 3.2s ease-in-out infinite; }
+/* Only the visible picture takes the mouse (JS sizes it per picture) */
+.pet-hit { position: absolute; pointer-events: auto; border-radius: 40%; }
+.pet-body > .pet-new { top: 14%; right: 24%; }
+.pet-shadow { position: absolute; left: 26%; right: 26%; bottom: 3%; height: 8px; border-radius: 50%; background: radial-gradient(closest-side, rgba(20, 16, 40, .28), transparent); transition: transform .2s ease, opacity .2s ease; }
+:root[data-theme="dark"] .pet-shadow { background: radial-gradient(closest-side, rgba(0, 0, 0, .6), transparent); }
+.pet-body:hover .pet-sprite { transform: translateY(-2px); }
+.pet.is-open .pet-sprite { filter: drop-shadow(0 0 10px var(--accent-soft)); }
+.pet.is-dragging .pet-body { cursor: grabbing; }
+.pet.is-dragging .pet-sprite { transform: translateY(-6px) scale(1.06); }
+.pet.is-dragging .pet-img { animation-play-state: paused; }
+.pet.is-dragging .pet-shadow { transform: scale(.75); opacity: .6; }
+.pet-sprite.is-entering { animation: pet-enter .42s var(--pet-spring); }
+.pet-sprite.is-changing { animation: pet-change .38s var(--pet-spring); }
+.pet-sprite.is-celebrating { animation: pet-hop .6s ease; }
+@keyframes pet-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.015, .985); } }
+@keyframes pet-enter { from { opacity: 0; transform: translateY(14px) scale(.6); } }
+@keyframes pet-change { 0% { transform: scale(1); } 35% { transform: scale(1.08, .9); } 100% { transform: scale(1); } }
+@keyframes pet-hop { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-14px) scale(.96, 1.05); } 55% { transform: translateY(0) scale(1.05, .95); } 75% { transform: translateY(-5px); } }
+
+/* Thought bubbles: --x/--y is the bubble's centre, --tx/--ty the way back to the pet */
+.pet-bubble { position: absolute; z-index: 1; top: 0; left: 0; padding: 6px 12px; border: 1px solid var(--glass-edge); border-radius: 999px; background: var(--glass-modal); box-shadow: inset 0 1px 0 var(--glass-shine), 0 6px 18px rgba(40, 30, 90, .14); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--text-normal); font: inherit; font-size: var(--fs-ui); font-weight: 500; white-space: nowrap; cursor: pointer; opacity: 0; visibility: hidden; pointer-events: none; transform: translate(calc(var(--x, 52px) + var(--tx, 0px)), calc(var(--y, 68px) + var(--ty, 0px))) translate(-50%, -50%) scale(.2); transition: transform .34s var(--pet-spring), opacity .18s ease, visibility 0s linear .34s, background .15s ease, color .15s ease; }
+.pet.is-open .pet-bubble { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(var(--x), var(--y)) translate(-50%, -50%) scale(1); transition: transform .38s var(--pet-spring), opacity .18s ease, visibility 0s, background .15s ease, color .15s ease; }
+.pet.is-open .pet-bubble[data-menu="form"] { transition-delay: .04s; }
+.pet.is-open .pet-bubble[data-menu="evolve"] { transition-delay: .08s; }
+.pet-bubble:hover { background: color-mix(in srgb, var(--accent-soft) 60%, var(--glass-modal)); }
+.pet-bubble.is-active { border-color: transparent; background: var(--accent); color: var(--on-accent); }
+.pet-bubble:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pet-bubble > span { position: relative; }
+.pet-dot { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; border: 1px solid var(--glass-edge); border-radius: 50%; background: var(--glass-modal); pointer-events: none; transform: translate(-50%, -50%) translate(calc(var(--tx, 0px) * var(--f1, .46)), calc(var(--ty, 0px) * var(--f1, .46))); }
+.pet-dot + .pet-dot { width: 5px; height: 5px; transform: translate(-50%, -50%) translate(calc(var(--tx, 0px) * var(--f2, .62)), calc(var(--ty, 0px) * var(--f2, .62))); }
+.pet-bubble.is-active .pet-dot { border-color: transparent; background: var(--accent); }
+
+/* One row of choices next to its bubble */
+.pet-tray { position: absolute; z-index: 2; display: block; padding: 6px 7px 7px; border: 1px solid var(--glass-edge); border-radius: 14px; background: var(--glass-modal); box-shadow: inset 0 1px 0 var(--glass-shine), var(--shadow); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); opacity: 0; visibility: hidden; pointer-events: none; transform: scale(.85); transition: transform .26s var(--pet-spring), opacity .16s ease, visibility 0s linear .26s; }
+.pet-tray.is-open { opacity: 1; visibility: visible; pointer-events: auto; transform: scale(1); transition: transform .3s var(--pet-spring), opacity .16s ease, visibility 0s; }
+.pet-tray-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 1px 4px 6px; color: var(--text-muted); font-size: 10px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.pet-tray-count { color: var(--text-faint); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.pet-tray-grid { display: grid; grid-template-columns: repeat(var(--cols, 3), 46px); gap: 6px; }
+.pet-option { position: relative; width: 46px; height: 46px; display: grid; place-items: center; padding: 3px; border: 1px solid var(--border-soft); border-radius: 50%; background: var(--glass-field); cursor: pointer; transition: transform .18s var(--pet-spring), border-color .15s ease, box-shadow .15s ease; }
+.pet-option img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.pet-option:not(.is-locked):hover { transform: translateY(-2px) scale(1.06); }
+.pet-option.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); background: var(--accent-soft); }
+.pet-option.is-locked { cursor: not-allowed; }
+.pet-option.is-locked img { filter: grayscale(1) contrast(.8); opacity: .32; }
+.pet-option-lock { position: absolute; right: -2px; bottom: -2px; width: 16px; height: 16px; display: grid; place-items: center; border: 1px solid var(--glass-edge); border-radius: 50%; background: var(--glass-modal); }
+.pet-option .pet-option-lock svg { width: 9px; height: 9px; stroke-width: 2.4; }
+/* Unlocked but not looked at yet */
+.pet-new { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border: 1.5px solid var(--glass-modal); border-radius: 50%; background: #ff5a5f; opacity: 0; transform: scale(.4); transition: opacity .2s ease, transform .25s var(--pet-spring); pointer-events: none; }
+.has-new > .pet-new, .pet-option.is-fresh::before { opacity: 1; transform: scale(1); }
+.pet-option.is-fresh::before { position: absolute; top: 0; right: 0; width: 8px; height: 8px; border: 1.5px solid var(--glass-modal); border-radius: 50%; background: #ff5a5f; content: ""; }
+.pet-option svg { width: 18px; height: 18px; fill: none; stroke: var(--text-faint); stroke-width: 1.8; stroke-linecap: round; }
+.pet-option.is-shaking { animation: pet-shake .32s ease; }
+.pet-option:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes pet-shake { 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+/* Hover tip (reads aria-label, so the i18n layer translates it too) */
+.pet-option::after { position: absolute; bottom: calc(100% + 7px); left: 50%; padding: 3px 7px; border-radius: 5px; background: var(--text-normal); color: var(--bg-base); content: attr(aria-label); font-size: 10px; font-weight: 500; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, 3px); transition: opacity .12s ease, transform .12s ease; }
+.pet-option:hover::after, .pet-option:focus-visible::after { opacity: 1; transform: translate(-50%, 0); transition-delay: .15s; }
+
+/* Unlock: a gift pops out above the pet with a short note */
+.pet-toast { position: absolute; z-index: 3; bottom: calc(100% - 8px); left: 50%; display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; opacity: 0; transform: translate(-50%, 8px) scale(.6); transform-origin: 50% 100%; }
+.pet-toast.is-below { top: calc(100% + 4px); bottom: auto; transform-origin: 50% 0; }
+.pet-toast.is-visible { animation: pet-toast 2.6s var(--pet-spring) forwards; }
+.pet-toast-gift { width: 52px; height: 52px; display: grid; place-items: center; border: 1px solid var(--glass-edge); border-radius: 50%; background: var(--glass-modal); box-shadow: var(--shadow); }
+.pet-toast-gift img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(40, 30, 90, .25)); animation: pet-gift-spin .7s var(--pet-spring); }
+.pet-toast-gift[hidden] { display: none; }
+.pet-toast-text { padding: 4px 10px; border: 1px solid var(--glass-edge); border-radius: 999px; background: var(--glass-modal); box-shadow: var(--shadow); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--accent-text); font-size: var(--fs-ui); font-weight: 600; white-space: nowrap; }
+@keyframes pet-toast { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.5); } 14% { opacity: 1; transform: translate(-50%, 0) scale(1); } 85% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -8px) scale(.96); } }
+@keyframes pet-gift-spin { from { transform: rotate(-25deg) scale(.4); } }
+
+/* Dragging past the window edge: the pet is about to move to the desktop */
+.pet-leave-hint { position: absolute; z-index: 3; left: 50%; bottom: calc(100% + 2px); padding: 4px 10px; border-radius: 999px; background: var(--accent); box-shadow: var(--shadow); color: var(--on-accent); font-size: var(--fs-ui); font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, 6px) scale(.9); transition: opacity .15s ease, transform .22s var(--pet-spring); }
+.pet.is-leaving .pet-leave-hint { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.pet.is-leaving .pet-sprite { opacity: .7; transform: translateY(-6px) scale(.9) rotate(-5deg); }
+
+/* The pet on the desktop (Document Picture-in-Picture window) */
+html.pet-desktop-root, .pet-desktop { min-width: 0; }
+.pet-desktop { --pet-spring: cubic-bezier(.34, 1.56, .64, 1); height: 100vh; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; overflow: hidden; -webkit-user-select: none; user-select: none; }
+.pet-desktop-stage { position: relative; width: 168px; height: 158px; cursor: pointer; }
+.pet-desktop-stage:hover .pet-sprite { transform: translateY(-3px); }
+.pet-desktop-stage .pet-new { top: 14%; right: 24%; }
+.pet-desktop-hint { margin: 0; padding: 0 10px; color: var(--text-faint); font-size: 10px; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-img, .pet-sprite.is-entering, .pet-sprite.is-changing, .pet-sprite.is-celebrating, .pet-toast-gift img, .pet-option.is-shaking { animation: none; }
+  .pet-bubble, .pet.is-open .pet-bubble, .pet-tray, .pet-tray.is-open, .pet-switch-knob { transition-duration: 0s; transition-delay: 0s; }
+  .pet-toast.is-visible { animation-timing-function: steps(1, end); }
+}

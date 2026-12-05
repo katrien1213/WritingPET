@@ -2,11 +2,11 @@
 // (from paragraphStore, matched by paragraph id, so reordering carries the text
 // along). Without one it shows the single plain space. The V1 split by days
 // (FEATURES.deadlineSplit) is kept as its own index-based view.
-// Overview stacks every paragraph full width on one scrolling page, each
-// growing to fit its text, instead of tiling them into the visible area.
+// The editor is never tiled into a grid of blocks. It shows either
+//   - Overview: every paragraph stacked full width on one scrolling page, each
+//     growing to fit its text (the Overview button), or
+//   - one paragraph filling the writing panel (a click on a progress-bar segment).
 const writingSections = (() => {
-  const STICKER_SPACE_STEP = 0.45;
-  const STICKER_SPACE_MAX = 1.8;
   const LOCATE_MS = 900;
   const OVERVIEW_KEY = 'writingpet_overview';
   const surface = document.getElementById('writingSurface');
@@ -16,11 +16,10 @@ const writingSections = (() => {
   const deadlineButton = document.querySelector('[data-split-mode="deadline"]');
   let planId = null;
   let view = 'plain'; // 'plain' | 'paragraphs' | 'deadline'
-  let focusId = null; // the paragraph shown on its own, if any
-  let overview = localStorage.getItem(OVERVIEW_KEY) === '1';
+  let overview = localStorage.getItem(OVERVIEW_KEY) !== '0'; // all paragraphs, unless one was picked
+  let focusId = null; // the paragraph shown on its own when not in the overview
   let currentId = null; // the paragraph holding the cursor
   let dayValues = [];
-  let expandedDay = null;
   let renderedIds = '';
   let getCurrentPlan = () => null;
   let onChange = () => {};
@@ -60,22 +59,6 @@ const writingSections = (() => {
     label.title = label.textContent;
   }
 
-  // A space holding stickers gets a larger share of its row, and that row a
-  // larger share of the page, so the neighbouring spaces give way.
-  function applyStickerSpacing() {
-    sectionList.querySelectorAll('.writing-section-row').forEach((row) => {
-      const weights = [...row.children].map((canvas) => 1 + Math.min(STICKER_SPACE_MAX, canvas.querySelectorAll('.sticker').length * STICKER_SPACE_STEP));
-      row.style.gridTemplateColumns = weights.map((weight) => `${weight}fr`).join(' ');
-      row.style.flexGrow = String(Math.max(...weights));
-    });
-  }
-
-  const inOverview = () => view === 'paragraphs' && overview;
-
-  function isExpanded(item) {
-    return view === 'paragraphs' ? focusId === item.key : expandedDay === item.index;
-  }
-
   function createCanvas(item) {
     const canvas = document.createElement('section');
     canvas.className = 'writing-canvas';
@@ -86,25 +69,10 @@ const writingSections = (() => {
     label.className = 'writing-canvas-label';
     fillLabel(label, item);
     const name = view === 'paragraphs' ? `P${item.index + 1}` : `d${item.index + 1}`;
-    const expanded = isExpanded(item);
-    const actionLabel = expanded ? 'Restore all sections' : `Expand ${name} to the whole writing area`;
-    const expand = document.createElement('button');
-    expand.type = 'button';
-    expand.className = 'writing-canvas-expand';
-    expand.title = actionLabel;
-    expand.setAttribute('aria-label', actionLabel);
-    expand.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#icon-${expanded ? 'shrink' : 'expand'}"></use></svg>`;
-    expand.addEventListener('click', () => {
-      if (view === 'paragraphs') focusId = expanded ? null : item.key;
-      else expandedDay = expanded ? null : item.index;
-      render();
-    });
     head.append(label);
-    if (!inOverview()) head.append(expand);
     const space = writingSpace.create({ value: item.value, label: name, sectionIndex: item.index });
     space.addEventListener('input', () => {
       const value = writingSpace.read(space);
-      if (!inOverview()) applyStickerSpacing();
       if (view === 'paragraphs') {
         paragraphStore.update(planId, (data) => {
           const paragraph = data.paragraphs.find(({ id }) => id === item.key);
@@ -123,25 +91,21 @@ const writingSections = (() => {
     const segmented = view !== 'plain';
     surface.classList.toggle('has-sections', segmented);
     sectionList.hidden = !segmented;
-    const stacked = inOverview();
-    sectionList.classList.toggle('is-overview', stacked);
+    const all = segmented ? items() : [];
+    if (view === 'paragraphs' && !all.some(({ key }) => key === focusId)) focusId = all[0]?.key ?? null;
+    const single = view === 'paragraphs' && !overview;
+    sectionList.classList.toggle('is-overview', segmented && !single);
     if (overviewButton) {
       overviewButton.disabled = view !== 'paragraphs';
-      overviewButton.setAttribute('aria-pressed', String(stacked));
-      overviewButton.title = stacked ? 'Back to the paragraph grid' : 'Show every paragraph on one scrolling page';
+      overviewButton.setAttribute('aria-pressed', String(view === 'paragraphs' && overview));
+      overviewButton.title = 'Show every paragraph on one scrolling page';
     }
     deadlineButton?.setAttribute('aria-pressed', String(view === 'deadline'));
     renderedIds = '';
     if (!segmented) return;
 
-    const all = items();
-    if (view === 'paragraphs') {
-      renderedIds = all.map(({ key }) => key).join('|');
-      if (focusId !== null && !all.some(({ key }) => key === focusId)) focusId = null;
-    } else if (expandedDay !== null && expandedDay >= all.length) {
-      expandedDay = null;
-    }
-    const shown = all.filter((item) => (view === 'paragraphs' ? stacked || focusId === null || item.key === focusId : expandedDay === null || item.index === expandedDay));
+    if (view === 'paragraphs') renderedIds = all.map(({ key }) => key).join('|');
+    const shown = single ? all.filter(({ key }) => key === focusId) : all;
 
     const activeEditor = sectionList.contains(document.activeElement) && document.activeElement.matches('textarea') ? document.activeElement : null;
     const activeKey = activeEditor?.closest('.writing-canvas')?.dataset.key;
@@ -149,43 +113,14 @@ const writingSections = (() => {
     const selectionStart = activeEditor?.selectionStart;
     const selectionEnd = activeEditor?.selectionEnd;
     const scrollTop = sectionList.scrollTop;
-    const width = Math.max(1, sectionList.clientWidth);
-    const height = Math.max(1, sectionList.clientHeight);
-    let rowCount = stacked ? shown.length : 1;
-    let bestScore = Infinity;
 
-    for (let candidateRows = 1; !stacked && candidateRows <= shown.length; candidateRows += 1) {
-      const narrowRows = Math.floor(shown.length / candidateRows);
-      const wideRowCount = shown.length % candidateRows;
-      const narrowAspect = (width * candidateRows) / (height * narrowRows);
-      const wideAspect = wideRowCount
-        ? (width * candidateRows) / (height * (narrowRows + 1))
-        : narrowAspect;
-      const narrowScore = Math.log(narrowAspect / 1.35) ** 2;
-      const wideScore = Math.log(wideAspect / 1.35) ** 2;
-      const score = ((candidateRows - wideRowCount) * narrowScore + wideRowCount * wideScore) / candidateRows;
-      if (score < bestScore) {
-        bestScore = score;
-        rowCount = candidateRows;
-      }
-    }
-
-    sectionList.replaceChildren();
-    let position = 0;
-    const baseColumns = Math.floor(shown.length / rowCount);
-    const widerRows = shown.length % rowCount;
-    for (let rowIndex = 0; rowIndex < rowCount; rowIndex += 1) {
-      const columns = baseColumns + (rowIndex < widerRows ? 1 : 0);
+    sectionList.replaceChildren(...shown.map((item) => {
       const row = document.createElement('div');
       row.className = 'writing-section-row';
-      for (let column = 0; column < columns; column += 1) {
-        row.appendChild(createCanvas(shown[position]));
-        position += 1;
-      }
-      sectionList.appendChild(row);
-    }
-    if (stacked) sectionList.querySelectorAll('.writing-space').forEach(writingSpace.refresh);
-    else applyStickerSpacing();
+      row.appendChild(createCanvas(item));
+      return row;
+    }));
+    sectionList.querySelectorAll('.writing-space').forEach(writingSpace.refresh);
 
     sectionList.scrollTop = scrollTop;
     if (activeKey !== undefined) {
@@ -237,9 +172,7 @@ const writingSections = (() => {
 
   function loadPlan(plan) {
     planId = plan ? String(plan.id) : null;
-    focusId = null;
     currentId = null;
-    expandedDay = null;
     dayValues = [];
     writingSpace.fill(plainSpace, '');
     let changed = false;
@@ -263,7 +196,6 @@ const writingSections = (() => {
     if (!plan) return;
     const content = getContent();
     view = 'deadline';
-    expandedDay = null;
     dayValues = Array.from({ length: daysUntil(plan.deadline) }, () => '');
     dayValues[0] = content;
     render();
@@ -279,18 +211,6 @@ const writingSections = (() => {
     render();
   }
 
-  // Keeps the paragraph with the cursor in view across the switch.
-  function toggleOverview() {
-    if (view !== 'paragraphs') return;
-    overview = !overview;
-    localStorage.setItem(OVERVIEW_KEY, overview ? '1' : '');
-    const keep = currentParagraphId();
-    focusId = null;
-    render();
-    const canvas = keep && canvasFor(keep);
-    if (canvas) canvas.scrollIntoView({ block: overview ? 'start' : 'nearest' });
-  }
-
   function toggleDeadline() {
     if (view === 'deadline') exitDeadline();
     else if (view === 'paragraphs') enterDeadline();
@@ -303,13 +223,13 @@ const writingSections = (() => {
       return;
     }
     if (view !== 'paragraphs' || !paragraphs().some((paragraph) => paragraph.id === id)) return;
-    if (!overview && focusId !== null && focusId !== id) {
+    if (!overview && focusId !== id) {
       focusId = id;
       render();
     }
     const canvas = canvasFor(id);
     if (!canvas) return;
-    canvas.scrollIntoView({ block: overview ? 'start' : 'nearest', inline: 'nearest' });
+    canvas.scrollIntoView({ block: 'start', inline: 'nearest' });
     const blocks = canvas.querySelectorAll('.writing-space > textarea');
     const last = blocks[blocks.length - 1];
     last?.focus({ preventScroll: true });
@@ -318,21 +238,32 @@ const writingSections = (() => {
     setTimeout(() => canvas.classList.remove('is-located'), LOCATE_MS);
   }
 
-  // From the progress bar: the writing panel shows just this paragraph. This
-  // leaves the overview; only the Overview button puts every paragraph on one page.
+  // From the progress bar: the writing panel shows just this paragraph.
   function showParagraph(id) {
     if (paragraphCanvas.isActive()) {
       paragraphCanvas.focusCard(id);
       return;
     }
     if (view !== 'paragraphs' || !paragraphs().some((paragraph) => paragraph.id === id)) return;
-    if (overview) {
-      overview = false;
-      localStorage.setItem(OVERVIEW_KEY, '');
-    }
+    setOverview(false);
     focusId = id;
     render();
     focusParagraph(id);
+  }
+
+  function setOverview(on) {
+    overview = on;
+    localStorage.setItem(OVERVIEW_KEY, on ? '1' : '0');
+  }
+
+  // Overview: every paragraph stacked on one page, keeping the current one in view.
+  function showOverview() {
+    if (view !== 'paragraphs') return;
+    const keep = overview ? null : focusId;
+    setOverview(true);
+    render();
+    const canvas = keep && canvasFor(keep);
+    if (canvas) canvas.scrollIntoView({ block: 'start' });
   }
 
   function setCurrent(id) {
@@ -366,17 +297,19 @@ const writingSections = (() => {
     if (detail.planId === planId && detail.origin !== 'editor') syncFromStore();
   });
 
+  // A narrower page wraps text onto more lines: refit each space's height.
   let resizeFrame = 0;
-  const resizeObserver = new ResizeObserver(() => {
-    if (view === 'plain' || resizeFrame) return;
+  let lastWidth = 0;
+  new ResizeObserver(() => {
+    if (view === 'plain' || resizeFrame || sectionList.clientWidth === lastWidth) return;
     resizeFrame = requestAnimationFrame(() => {
       resizeFrame = 0;
-      render();
+      lastWidth = sectionList.clientWidth;
+      sectionList.querySelectorAll('.writing-space').forEach(writingSpace.refresh);
     });
-  });
-  resizeObserver.observe(sectionList);
+  }).observe(sectionList);
 
-  overviewButton?.addEventListener('click', toggleOverview);
+  overviewButton?.addEventListener('click', showOverview);
   deadlineButton?.addEventListener('click', toggleDeadline);
 
   return {
