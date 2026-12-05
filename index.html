@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WritingStudio</title>
     <script src="js/theme.js"></script>
+    <script src="js/i18n.js"></script>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -31,7 +32,8 @@
         <div class="editor-toolbar">
           <button id="toggleEditorViewBtn" class="view-toggle" type="button" aria-label="Expand writing area" title="Expand writing area"><svg class="icon" aria-hidden="true"><use href="#icon-expand"></use></svg></button>
           <button id="themeToggleBtn" class="view-toggle" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-moon"></use></svg></button>
-          <div class="toolbar-topic"><strong id="topicValue" data-plan-field="topic" title="Click to edit">—</strong></div>
+          <button id="langToggleBtn" class="view-toggle lang-toggle" type="button" data-i18n-skip>中</button>
+          <div class="toolbar-topic"><strong id="topicValue" data-plan-field="topic" data-i18n-skip title="Click to edit">—</strong></div>
           <span class="toolbar-spacer"></span>
         </div>
         <section class="session-card" aria-labelledby="progressHeading">

@@ -221,6 +221,9 @@ h1 { margin: 0; font-size: var(--fs-ui); font-weight: 600; }
 .toolbar-spacer { width: 50px; flex: none; } /* matches the two buttons, so the topic is truly centred */
 .view-toggle { width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--text-muted); cursor: pointer; }
 .view-toggle:hover { background: var(--hover); color: var(--text-normal); }
+.lang-toggle { font-family: var(--font); font-size: var(--fs-ui); font-weight: 600; line-height: 1; }
+/* Simplified Chinese: same sizes, with a CJK face after the Latin one. */
+:root[lang="zh-CN"] { --font: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif; }
 
 /* Progress, timer, word count and plan fields: one row, full panel width */
 .toolbar-topic { min-width: 0; flex: 1; display: flex; justify-content: center; font-size: var(--fs-ui); }
