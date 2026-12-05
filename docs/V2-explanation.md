@@ -579,3 +579,6 @@ What an AI would generate is written out by hand:
 
 Citations were written from memory (Kosmyna et al. 2025 is a preprint): check them before reusing them.
 
+### Onboarding tour (`js/onboarding-tour.js`)
+The tour now has 18 steps and covers every V2 feature: the 中 / EN switch, the progress bar (click = one paragraph), Overview, stickers in the writing area, Structure list / tree, Sources & Ideas (Graph / Table / Notes, *Cited in*), Coach (L3–L0, More hints, Ask), Lead (AI brief / AI todo), File (canvas, PDF, tour) and the writing pet. Its done-flag moved to `writingpet_tour_done_v2`, so returning visitors see the new tour once.
+

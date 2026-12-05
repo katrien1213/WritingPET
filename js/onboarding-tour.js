@@ -3,7 +3,7 @@
 // on the first visit; File → Show tour replays it. A step whose target is not
 // on the page (a feature flag is off, canvas mode, …) is skipped.
 const onboardingTour = (() => {
-  const DONE_KEY = 'writingpet_tour_done';
+  const DONE_KEY = 'writingpet_tour_done_v2'; // new key: the expanded tour shows once more to returning visitors
   const PAD = 6; // spotlight padding around the target
   const GAP = 12; // space between spotlight and popover
   const MARGIN = 12; // popover distance from the viewport edge
@@ -12,8 +12,14 @@ const onboardingTour = (() => {
   // reveal: a sidebar section whose submenu is opened for the step.
   const STEPS = [
     {
-      en: ['Welcome to WritingStudio', 'A drafting space where you write paragraph by paragraph, in any order, while the structure grows with the text. On your first visit a demo project is open, so you can look around freely. This tour shows each area in about a minute.'],
-      zh: ['欢迎使用 WritingStudio', '这是一个起草阶段的写作空间：可以逐段写作、不必按顺序，结构会随着正文一起成形。第一次访问时会打开一个示例项目，可以随意探索。接下来约一分钟，依次介绍每个区域。'],
+      en: ['Welcome to WritingStudio', 'A drafting space where you write paragraph by paragraph, in any order, while the structure grows with the text. A sample project is already open, with its outline, sources and AI guidance filled in, so you can look around freely. This tour walks through every area in about two minutes.'],
+      zh: ['欢迎使用 WritingStudio', '这是一个起草阶段的写作空间：可以逐段写作、不必按顺序，结构会随着正文一起成形。现在已经打开了一个示例项目，大纲、素材和 AI 引导都已准备好，可以随意探索。接下来约两分钟，依次介绍每个区域。'],
+    },
+    {
+      targets: ['#langToggleBtn'],
+      placement: 'bottom',
+      en: ['English / 中文', 'Switch the whole interface between English and Simplified Chinese at any time. Your own text is never changed.'],
+      zh: ['中 / EN 语言切换', '随时在中文和英文界面之间切换。你自己写的内容不会被改动。'],
     },
     {
       targets: ['#profileBtn'],
@@ -24,33 +30,39 @@ const onboardingTour = (() => {
     {
       targets: ['.editor-toolbar'],
       placement: 'bottom',
-      en: ['Top bar', 'Click the topic to rename your piece. The buttons on the left expand the writing area (hiding the sidebar) and switch between light and dark themes.'],
-      zh: ['顶部栏', '点击主题可以修改标题。左侧按钮可以展开写作区（隐藏侧栏），以及切换浅色 / 深色主题。'],
+      en: ['Top bar', 'Click the topic to rename your piece. The buttons expand the writing area (hiding the sidebar) and switch between light and dark themes.'],
+      zh: ['顶部栏', '点击主题可以修改标题。按钮可以展开写作区（隐藏侧栏），以及切换浅色 / 深色主题。'],
     },
     {
       targets: ['.progress-summary'],
       placement: 'bottom',
-      en: ['Paragraph progress', 'One segment per paragraph. Its width is the paragraph’s share of the words, its colour is its status: empty → idea → rough → drafted → revised. Hover to see the intent; click to jump to that paragraph.'],
-      zh: ['段落进度条', '每一格代表一段。宽度是该段应占的字数比例，颜色表示状态：空 → 想法 → 草稿 → 成稿 → 已修改。悬停查看段落意图，点击直接跳到该段。'],
+      en: ['Paragraph progress', 'One segment per paragraph. Its width is the paragraph’s share of the words, its colour is its status: empty → idea → rough → drafted → revised. Hover to see the intent. Click a segment, for example the first, and the writing area shows only that paragraph. Chinese is counted character by character.'],
+      zh: ['段落进度条', '每一格代表一段。宽度是该段应占的字数比例，颜色表示状态：空 → 想法 → 草稿 → 成稿 → 已修改。悬停查看段落意图；点击某一格（比如第一格），写作区就只显示这一段。中文按字计数。'],
     },
     {
       targets: ['#progressValue', '.plan-list li'], // .plan-list itself is display: contents
       placement: 'bottom',
-      en: ['Plan', 'Deadline, target words and number of paragraphs: click any value to change it. Overview shows every paragraph on one scrolling page.'],
-      zh: ['写作计划', '截止日期、目标字数和段落数，点击数值即可修改。Overview 可以在一页中滚动浏览全部段落。'],
+      en: ['Plan', 'Deadline, target words and number of paragraphs: click any value to change it.'],
+      zh: ['写作计划', '截止日期、目标字数和段落数，点击数值即可修改。'],
+    },
+    {
+      targets: ['#overviewBtn'],
+      placement: 'bottom',
+      en: ['Overview', 'Shows every paragraph stacked on one scrolling page, so you can read and write the whole piece at once. Click a progress segment to go back to a single paragraph.'],
+      zh: ['Overview 总览', '把所有段落纵向排在一页中滚动显示，可以通篇阅读和写作。点击进度条中的某一格，又会回到只看一段。'],
     },
     {
       targets: ['#writingSurface', '.canvas-surface'],
       placement: 'left',
-      en: ['Writing area', 'Write here. Each section is one paragraph, titled “P1 · intent”; the intent says what the paragraph should do. Start with whichever paragraph you feel ready for. Your text is saved automatically.'],
-      zh: ['写作区', '在这里写作。每个分区是一段，标题为“P1 · 意图”，意图说明这一段要做什么。可以从任何一段开始写。内容会自动保存。'],
+      en: ['Writing area', 'Write here. Each section is one paragraph, titled “P1 · intent”; the intent says what the paragraph should do. Start with whichever paragraph you feel ready for. Drop stickers from Sources & Ideas into a paragraph as evidence. Your text is saved automatically.'],
+      zh: ['写作区', '在这里写作。每个分区是一段，标题为“P1 · 意图”，意图说明这一段要做什么。可以从任何一段开始写。把素材板里的贴纸拖进段落，就成为这一段的论据。内容会自动保存。'],
     },
     {
       targets: ['#homeBtn', '[data-tool-page="structure"]'],
       reveal: 'home',
       placement: 'right',
-      en: ['Home → Structure', 'The structure of your piece: edit the thesis and each paragraph’s intent, weight and status, drag cards to reorder, and switch between list and tree views. Panels can float, dock in the sidebar or be maximised.'],
-      zh: ['Home → 结构面板', '查看和调整文章结构：编辑论点，以及每段的意图、权重和状态；拖动卡片调整顺序；可在列表和树状视图之间切换。面板可以浮动、停靠在侧栏或最大化。'],
+      en: ['Home → Structure', 'The structure of your piece: edit the thesis and each paragraph’s intent, weight and status, drag cards to reorder, and switch between the List and Tree views. Click a card to jump to its paragraph. Panels can float, dock in the sidebar or be maximised.'],
+      zh: ['Home → 结构面板', '查看和调整文章结构：编辑论点，以及每段的意图、权重和状态；拖动卡片调整顺序；可在列表和树状视图之间切换。点击卡片跳到对应段落。面板可以浮动、停靠在侧栏或最大化。'],
     },
     {
       targets: ['#homeBtn', '[data-tool-page="cowriter"]'],
@@ -63,29 +75,35 @@ const onboardingTour = (() => {
       targets: ['#inspirationBtn', '[data-tool-page="sources"]'],
       reveal: 'inspiration',
       placement: 'right',
-      en: ['Inspiration board → Sources & Ideas', 'Collect material in three tabs: Graph, Table and Notes. Import text or images. Select text or double-click a node to make a sticker, then drag it into a paragraph as evidence.'],
-      zh: ['Inspiration board → 素材板', '用 Graph / Table / Notes 三个标签页收集素材，可导入文本或图片。选中文字或双击节点生成贴纸，再拖进段落作为论据。'],
+      en: ['Inspiration board → Sources & Ideas', 'Collect material in three tabs: Graph (a map of questions, theories, studies and ideas), Table and Notes. Import text or images. Select text or double-click a node to make a sticker, then drag it into a paragraph as evidence; “Cited in” shows where a source is used.'],
+      zh: ['Inspiration board → 素材板', '用三个标签页收集素材：Graph 图谱（问题、理论、文献和想法之间的关系）、Table 表格和 Notes 笔记，可导入文本或图片。选中文字或双击节点生成贴纸，再拖进段落作为论据；“Cited in”显示该素材用在了哪几段。'],
     },
     {
       targets: ['#aiTutoringBtn', '[data-tool-page="coach"]'],
       reveal: 'aiTutoring',
       placement: 'right',
-      en: ['AI tutoring → Coach', 'The coach follows the paragraph your cursor is in. Its hints match the paragraph’s support level, from guiding questions and sentence starters (L3) to none (L0). Stuck? Ask for more hints.'],
-      zh: ['AI tutoring → 段落教练', '教练会跟随光标所在的段落。提示的多少取决于该段的支架级别：L3 有引导问题和句子开头，L0 不再提示。卡住时可以点击“要更多提示”。'],
+      en: ['AI tutoring → Coach', 'The coach follows the paragraph your cursor is in. Its hints match the paragraph’s support level, from a tip, guiding questions and sentence starters (L3) down to none (L0). Stuck? Click More hints, or ask a question: the coach answers with questions, not with text to copy.'],
+      zh: ['AI tutoring → 段落教练', '教练会跟随光标所在的段落。提示的多少取决于该段的支持级别：L3 有建议、引导问题和句子开头，L0 不再提示。卡住时可以点击“更多提示”，或者直接提问：教练会用问题引导你思考，而不是替你写。'],
     },
     {
       targets: ['#aiTutoringBtn', '[data-tool-page="lead"]'],
       reveal: 'aiTutoring',
       placement: 'right',
-      en: ['AI tutoring → Lead', 'Not sure where to begin? AI brief drafts an outline (thesis, questions and what each paragraph covers). AI todo drafts four steps — collect and read literature, settle the core argument, complete the first draft, revise — paced to your deadline.'],
-      zh: ['AI tutoring → 写作引导', '不知道从哪里开始？AI brief 自动生成大纲（论点、研究问题、每段要写什么）；AI todo 自动生成四个步骤：收集阅读文献、确定核心观点、完成初稿、修改完善，并按截止日期安排进度。'],
+      en: ['AI tutoring → Lead', 'Not sure where to begin? AI brief drafts an outline: thesis, questions, and what each paragraph covers with its sources. AI todo drafts four steps (read the literature, settle the core argument, write the first draft, revise) paced to your deadline. Tick them off as you go.'],
+      zh: ['AI tutoring → 写作引导', '不知道从哪里开始？AI brief 生成大纲：论点、研究问题，以及每段要写什么、用哪些文献；AI todo 生成四个步骤（阅读文献、确定核心论点、完成初稿、修改润色），并按截止日期安排进度，完成后可以打勾。'],
     },
     {
       targets: ['#fileBtn', '#fileSubnav'],
       reveal: 'file',
       placement: 'right',
       en: ['File', 'Switch between Writing mode and Canvas mode, where paragraphs become cards you can arrange and link. Export as PDF, with an optional appendix. Show tour replays this guide.'],
-      zh: ['File 文件', '在写作模式和画布模式之间切换：画布模式下段落变成卡片，可以自由摆放和连线。可以导出 PDF，并选择附录内容。Show tour 可以重新查看本引导。'],
+      zh: ['File 文件', '在写作模式和画布模式之间切换：画布模式下段落变成卡片，可以自由摆放和连线。可以导出 PDF，并选择附录内容。“新手引导”可以重新查看本教程。'],
+    },
+    {
+      targets: ['.pet-toggle-row'],
+      placement: 'right',
+      en: ['Writing pet', 'Turn on a small pet that keeps you company. Every 10% of a project’s target unlocks something new: outfits, gifts, poses, growth stages and a second pet. Click the pet to dress it up; drag it past the window edge to put it on your desktop (Chrome / Edge).'],
+      zh: ['写作宠物', '打开开关，会有一只小宠物陪你写作。每完成项目目标的 10%，就解锁一样新东西：装饰、礼物、动作、成长阶段，还有第二只宠物。点击宠物给它换装；把它拖出浏览器窗口边缘，可以放到桌面上（Chrome / Edge）。'],
     },
     {
       targets: ['#startWritingBtn'],
@@ -101,7 +119,7 @@ const onboardingTour = (() => {
     },
     {
       en: ['You’re all set', 'Happy writing! You can replay this tour any time from File → Show tour.'],
-      zh: ['准备就绪', '祝写作顺利！之后可以随时从 File → Show tour 重新查看本引导。'],
+      zh: ['准备就绪', '祝写作顺利！之后可以随时从 File → 新手引导 重新查看本教程。'],
     },
   ];
 
