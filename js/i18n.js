@@ -575,6 +575,8 @@
     [/^Sticker: (.+)$/, (_, text) => `贴纸：${text}`],
     [/^(.+) · writing profile$/, (_, name) => `${name} · 写作主页`],
     [/^Final read before (.+)$/, (_, d) => `${word(d)}前最终通读`],
+    [/^Paste this outline into P(\d+)$/, (_, n) => `把这段大纲粘贴到 P${n}`],
+    [/^Pasted into P(\d+)$/, (_, n) => `已粘贴到 P${n}`],
     [/^by (.+)$/, (_, d) => `截止 ${word(d)}`],
     [/^Writing goal complete$/, () => '写作目标完成'],
     [/^Knowledge map, (\d+) nodes and (\d+) links\. The Table tab lists the same information\.$/, (_, n, l) => `知识图谱，${n} 个节点、${l} 条连线。表格标签页列出了相同的信息。`],

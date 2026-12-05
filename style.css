@@ -1080,6 +1080,11 @@ button.profile-avatar:focus-visible { outline: 2px solid var(--accent); outline-
 .lead-section-head strong { min-width: 0; flex: 1; font-weight: 600; }
 .lead-pill { flex: none; padding: 0 5px; border-radius: 4px; background: var(--accent-soft); color: var(--accent-text); font-size: 10px; font-weight: 600; }
 .lead-words { flex: none; color: var(--text-faint); font-size: 10px; font-variant-numeric: tabular-nums; }
+.lead-paste { flex: none; align-self: center; width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--border-soft); border-radius: 5px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.lead-paste:hover { background: var(--accent-soft); border-color: transparent; color: var(--accent-text); }
+.lead-paste:disabled { opacity: .35; cursor: default; background: transparent; }
+.lead-paste.is-done { background: var(--accent-soft); border-color: transparent; color: var(--accent-text); }
+.lead-paste .icon { width: 12px; height: 12px; }
 .lead-purpose { color: var(--text-muted); font-size: var(--fs-ui); font-style: italic; }
 .lead-sources { display: flex; flex-wrap: wrap; gap: 4px; }
 .lead-sources span { padding: 1px 6px; border: 1px solid var(--border); border-radius: 10px; color: var(--text-muted); font-size: 10px; }

@@ -176,10 +176,37 @@ const lead = (() => {
 
   // Rendering
 
-  function briefMarkup(brief) {
+  // The outline of one paragraph as plain text for the editor. Single line
+  // breaks only: a blank line would read as a paragraph break.
+  function outlineText(section) {
+    return [
+      section.heading,
+      section.purpose,
+      ...section.points.map((point) => `· ${point}`),
+      section.sources.length ? `（${section.sources.join('; ')}）` : '',
+    ].filter((line) => line && line.trim()).join('\n');
+  }
+
+  // Appends paragraph `index`'s outline to that paragraph in the editor and shows it.
+  function pasteOutline(plan, index, button) {
+    const section = readState(plan.id).brief?.sections[index];
+    const paragraph = paragraphStore.get(plan.id)?.paragraphs[index];
+    if (!section || !paragraph) return;
+    const text = outlineText(section);
+    paragraphStore.update(plan.id, (data) => {
+      const target = data.paragraphs.find(({ id }) => id === paragraph.id);
+      if (target) target.text = target.text.trim() ? `${target.text.replace(/\s+$/, '')}\n${text}` : text;
+    }, 'lead');
+    if (String(storage.getActivePlanId()) === String(plan.id)) writingSections.focusParagraph(paragraph.id);
+    button.classList.add('is-done');
+    button.title = `Pasted into P${index + 1}`;
+    button.setAttribute('aria-label', button.title);
+  }
+
+  function briefMarkup(brief, paragraphCount) {
     const sections = brief.sections.map((section, index) => `
       <li class="lead-section">
-        <div class="lead-section-head"><span class="lead-pill">P${index + 1}</span><strong>${escapeHtml(section.heading)}</strong>${section.words ? `<span class="lead-words">~${section.words.toLocaleString()} w</span>` : ''}</div>
+        <div class="lead-section-head"><span class="lead-pill">P${index + 1}</span><strong>${escapeHtml(section.heading)}</strong>${section.words ? `<span class="lead-words">~${section.words.toLocaleString()} w</span>` : ''}<button type="button" class="lead-paste" data-paste="${index}" ${index < paragraphCount ? '' : 'disabled'} title="Paste this outline into P${index + 1}" aria-label="Paste this outline into P${index + 1}"><svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></button></div>
         <p class="lead-purpose">${escapeHtml(section.purpose)}</p>
         <ul class="lead-points">${section.points.map((point) => `<li>${escapeHtml(point)}</li>`).join('')}</ul>
         ${section.sources.length ? `<div class="lead-sources">${section.sources.map((source) => `<span>${escapeHtml(source)}</span>`).join('')}</div>` : ''}
@@ -228,7 +255,7 @@ const lead = (() => {
     const hints = { brief: 'Drafts an outline: thesis, questions and what each paragraph covers.', todo: 'Drafts four steps — literature, core argument, first draft, revision — paced to your deadline.' };
     let body;
     if (busy === view) body = `<div class="lead-busy" role="status"><span class="lead-spinner" aria-hidden="true"></span>${view === 'brief' ? 'Drafting your outline…' : 'Planning your tasks…'}</div>`;
-    else if (current) body = view === 'brief' ? briefMarkup(current) : todoMarkup(current);
+    else if (current) body = view === 'brief' ? briefMarkup(current, paragraphStore.get(plan.id)?.paragraphs.length || 0) : todoMarkup(current);
     else body = `<div class="lead-empty"><p>${hints[view]}</p><button type="button" class="primary-btn" data-generate="${view}">Generate ${labels[view]}</button></div>`;
 
     page.innerHTML = `
@@ -280,6 +307,11 @@ const lead = (() => {
         // A tab with nothing yet generates straight away: one click to a result.
         if (!state[state.view] && !busy) run(state.view, plan);
         else draw();
+        return;
+      }
+      const paste = event.target.closest('[data-paste]');
+      if (paste) {
+        pasteOutline(plan, Number(paste.dataset.paste), paste);
         return;
       }
       const generateButton = event.target.closest('[data-generate]');

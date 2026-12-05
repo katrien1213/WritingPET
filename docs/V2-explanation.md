@@ -582,3 +582,6 @@ Citations were written from memory (Kosmyna et al. 2025 is a preprint): check th
 ### Onboarding tour (`js/onboarding-tour.js`)
 The tour now has 18 steps and covers every V2 feature: the 中 / EN switch, the progress bar (click = one paragraph), Overview, stickers in the writing area, Structure list / tree, Sources & Ideas (Graph / Table / Notes, *Cited in*), Coach (L3–L0, More hints, Ask), Lead (AI brief / AI todo), File (canvas, PDF, tour) and the writing pet. Its done-flag moved to `writingpet_tour_done_v2`, so returning visitors see the new tour once.
 
+### Lead → AI brief: paste an outline into its paragraph
+Each outline section (P1, P2, …) has an **→** button next to its heading. Clicking it appends that section's outline (heading, purpose, points as `· …`, sources in brackets) to the matching paragraph's text, using single line breaks so it stays inside one paragraph, then scrolls the editor to it (or shows it, in the single-paragraph view). The button turns accent-coloured once used; clicking again pastes again. It is disabled for sections beyond the project's paragraph count. Pasted text counts towards words like any other text.
+
